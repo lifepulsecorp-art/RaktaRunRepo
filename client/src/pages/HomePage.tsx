@@ -39,35 +39,35 @@ export default function HomePage() {
     <AppLayout withSidebar={false}>
       <div className="mx-auto max-w-7xl space-y-16 py-4 sm:py-8">
         {/* Hero Section */}
-        <section className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-50 px-6 py-12 shadow-sm sm:px-12 sm:py-16 lg:px-16 lg:py-20">
+        <section className="home-hero relative overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-50 px-6 py-12 shadow-sm sm:px-12 sm:py-16 lg:px-16 lg:py-20">
           <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-amber-200/40 blur-3xl" />
           <div className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 lg:block xl:right-12">
-            <RaktaRunLogo size="hero" theme="light" className="pointer-events-auto" />
+            <RaktaRunLogo size="hero" theme="auto" className="pointer-events-auto" />
           </div>
           <div className="relative z-10 max-w-3xl space-y-6 lg:max-w-[calc(100%-25rem)] xl:max-w-[calc(100%-33rem)]">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-700/20 bg-emerald-700/5 px-3.5 py-1.5 text-xs font-bold tracking-wide text-emerald-800">
-              <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-700/20 bg-emerald-700/5 px-3.5 py-1.5 text-xs font-bold tracking-wide text-emerald-800 dark:border-emerald-300/20 dark:bg-emerald-300/10 dark:text-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse dark:bg-emerald-300" />
               <span>A little care can go a long way</span>
             </div>
 
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-rose-700">
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-rose-700 dark:text-rose-300">
               BLOOD. WHEN EVERY SECOND COUNTS
             </p>
 
-            <h1 className="max-w-3xl text-5xl font-extrabold leading-[0.98] tracking-[-0.065em] text-slate-900 sm:text-7xl lg:text-[5.5rem]">
+            <h1 className="max-w-3xl text-5xl font-extrabold leading-[0.98] tracking-[-0.065em] text-slate-900 dark:text-white sm:text-7xl lg:text-[5.5rem]">
               A little help,
               <br />
-              <span className="text-rose-600">a whole lot of</span>
+              <span className="text-rose-600 dark:text-rose-300">a whole lot of</span>
               <br />
-              <span className="text-rose-600">hope.</span>
+              <span className="text-rose-600 dark:text-rose-300">hope.</span>
             </h1>
 
-            <p className="text-lg font-extrabold tracking-tight text-emerald-900 sm:text-xl">
+            <p className="text-lg font-extrabold tracking-tight text-emerald-900 dark:text-emerald-200 sm:text-xl">
               {BRAND_TAGLINE}
             </p>
 
-            <p className="max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-              <span className="font-bold text-slate-800">Making Emergency Donor Discovery Faster and Easier.</span>{' '}
+            <p className="max-w-xl text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg">
+              <span className="font-bold text-slate-800 dark:text-slate-100">Making Emergency Donor Discovery Faster and Easier.</span>{' '}
               When someone needs blood, RaktaRun brings nearby donors and local hospitals together. It is simple to join, easy to use, and made for showing up when it matters.
             </p>
 
@@ -81,22 +81,22 @@ export default function HomePage() {
               </Link>
               <Link
                 to="/hero-wall"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/60 px-6 py-4 text-sm font-bold text-slate-800 transition hover:bg-white sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/60 px-6 py-4 text-sm font-bold text-slate-800 transition hover:bg-white dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/15 sm:w-auto"
               >
                 <span>Meet our community</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs font-medium text-slate-600">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs font-medium text-slate-600 dark:text-slate-300">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Hospital-screened donors
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" /> Hospital-screened donors
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Here for our community
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" /> Here for our community
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Local to coastal Karnataka
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" /> Local to coastal Karnataka
               </span>
             </div>
           </div>
