@@ -190,6 +190,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .dark .founder-carousel { background: linear-gradient(135deg, rgba(36,55,45,.92), rgba(25,37,31,.82)); }
 .founder-portrait { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.96), rgba(255,228,207,.7) 40%, rgba(232,165,27,.22)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.82), 0 24px 60px -34px rgba(202,96,38,.55); }
 .dark .founder-portrait { background: radial-gradient(circle at 32% 26%, rgba(248,173,114,.36), rgba(36,55,45,.88) 46%, rgba(16,41,31,.9)); }
+.team-photo { transform-origin: center 42%; }
+.team-photo-sudeep { transform: scale(1.035); }
+.team-photo-banish { transform: scale(1.13); }
+.team-card:hover .team-photo-sudeep { transform: scale(1.075); }
+.team-card:hover .team-photo-banish { transform: scale(1.17); }
 .founder-slide { animation: founder-fade-in .48s ease both; }
 .founder-control { display: inline-flex; height: 2.75rem; width: 2.75rem; align-items: center; justify-content: center; border-radius: 9999px; color: var(--ink); transition: transform .2s ease, box-shadow .2s ease; }
 .founder-control:hover { transform: translateY(-2px); }

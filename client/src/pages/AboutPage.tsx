@@ -4,10 +4,10 @@ import { ArrowLeft, ArrowRight, HeartPulse, MapPin, ShieldCheck, Users } from 'l
 import { AppLayout } from '../components/AppLayout';
 
 const founders = [
-  { name: 'Maneesh Bailady', role: 'Co-Founder', number: '01', image: '/team/maneesh-bailady.jpeg' },
-  { name: 'Pratheek S Shetty', role: 'Founder', number: '02', image: '/team/pratheek-s-shetty.jpeg' },
-  { name: 'Sudeep Shetty', role: 'Co-Founder', number: '03', image: '/team/sudeep-shetty.jpeg' },
-  { name: 'Banish Devadiga', role: 'Co-Founder', number: '04', image: '/team/banish-devadiga.jpeg' },
+  { name: 'Maneesh Bailady', role: 'Co-Founder', number: '01', image: '/team/maneesh-bailady.jpeg', cropClass: '' },
+  { name: 'Pratheek S Shetty', role: 'Founder', number: '02', image: '/team/pratheek-s-shetty.jpeg', cropClass: '' },
+  { name: 'Sudeep Shetty', role: 'Co-Founder', number: '03', image: '/team/sudeep-shetty.jpeg', cropClass: 'team-photo-sudeep' },
+  { name: 'Banish Devadiga', role: 'Co-Founder', number: '04', image: '/team/banish-devadiga.jpeg', cropClass: 'team-photo-banish' },
 ];
 
 export default function AboutPage() {
@@ -56,7 +56,7 @@ export default function AboutPage() {
           </div>
           <div className="relative grid gap-6 sm:grid-cols-[0.8fr_1.2fr] sm:items-center">
             <div className="founder-portrait mx-auto aspect-[4/5] w-full max-w-[17rem] overflow-hidden rounded-[2rem]">
-              <img src={founder.image} alt={founder.name} className="h-full w-full object-cover object-top" />
+              <img src={founder.image} alt={founder.name} className={`team-photo ${founder.cropClass || ''} h-full w-full object-cover object-top`} />
             </div>
             <div key={founder.name} className="founder-slide py-4 sm:py-8" aria-live="polite" aria-atomic="true">
               <span className="text-xs font-black tracking-[0.2em] text-rose-600 dark:text-rose-400">{founder.role.toUpperCase()} {founder.number} / 04</span>

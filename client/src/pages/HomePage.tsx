@@ -25,10 +25,10 @@ const COMPATIBILITY_DATA: Record<string, { canGiveTo: string[]; isUniversal?: bo
 };
 
 const teamMembers = [
-  { name: 'Maneesh Bailady', role: 'Co-Founder', image: '/team/maneesh-bailady.jpeg' },
-  { name: 'Pratheek S Shetty', role: 'Founder', image: '/team/pratheek-s-shetty.jpeg' },
-  { name: 'Sudeep Shetty', role: 'Co-Founder', image: '/team/sudeep-shetty.jpeg' },
-  { name: 'Banish Devadiga', role: 'Co-Founder', image: '/team/banish-devadiga.jpeg' },
+  { name: 'Maneesh Bailady', role: 'Co-Founder', image: '/team/maneesh-bailady.jpeg', cropClass: '' },
+  { name: 'Pratheek S Shetty', role: 'Founder', image: '/team/pratheek-s-shetty.jpeg', cropClass: '' },
+  { name: 'Sudeep Shetty', role: 'Co-Founder', image: '/team/sudeep-shetty.jpeg', cropClass: 'team-photo-sudeep' },
+  { name: 'Banish Devadiga', role: 'Co-Founder', image: '/team/banish-devadiga.jpeg', cropClass: 'team-photo-banish' },
 ];
 
 export default function HomePage() {
@@ -295,7 +295,7 @@ export default function HomePage() {
               {teamMembers.map((person, index) => (
                 <article key={person.name} className="team-card group overflow-hidden rounded-2xl border border-white/70 bg-white/75 text-left shadow-lg shadow-emerald-950/5 transition duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-white/10 dark:bg-slate-950/40">
                   <div className="relative aspect-[4/5] overflow-hidden bg-slate-100 dark:bg-slate-800">
-                    <img src={person.image} alt={person.name} loading="lazy" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]" />
+                    <img src={person.image} alt={person.name} loading="lazy" className={`team-photo ${person.cropClass || ''} h-full w-full object-cover object-top transition duration-500`} />
                     <span className="absolute left-3 top-3 rounded-full border border-white/70 bg-white/85 px-2.5 py-1 text-[10px] font-black tracking-wider text-rose-700 backdrop-blur dark:border-white/10 dark:bg-slate-950/75 dark:text-rose-300">0{index + 1}</span>
                   </div>
                   <div className="p-4 sm:p-5">
