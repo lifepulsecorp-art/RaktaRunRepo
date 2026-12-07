@@ -39,7 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl transition-colors duration-200 dark:border-slate-800/80 dark:bg-slate-950/80">
+    <header className="app-navbar sticky top-0 z-40 border-b backdrop-blur-xl transition-colors duration-200">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3">
         {/* Left Section: Brand & Sidebar Toggle */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
