@@ -4,10 +4,10 @@ import { ArrowLeft, ArrowRight, HeartPulse, MapPin, ShieldCheck, Users } from 'l
 import { AppLayout } from '../components/AppLayout';
 
 const founders = [
-  { name: 'Maneesh Bailady', number: '01' },
-  { name: 'Pratheek S Shetty', number: '02' },
-  { name: 'Sudeep Shetty', number: '03' },
-  { name: 'Banish Devadiga', number: '04' },
+  { name: 'Maneesh Bailady', role: 'Co-Founder', number: '01', image: '/team/maneesh-bailady.jpeg' },
+  { name: 'Pratheek S Shetty', role: 'Founder', number: '02', image: '/team/pratheek-s-shetty.jpeg' },
+  { name: 'Sudeep Shetty', role: 'Co-Founder', number: '03', image: '/team/sudeep-shetty.jpeg' },
+  { name: 'Banish Devadiga', role: 'Co-Founder', number: '04', image: '/team/banish-devadiga.jpeg' },
 ];
 
 export default function AboutPage() {
@@ -51,15 +51,17 @@ export default function AboutPage() {
           <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-rose-400/20 blur-3xl" />
           <div className="relative mb-5 max-w-2xl">
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">The founding team</span>
-            <h2 className="mt-2 text-3xl font-black text-slate-900 dark:text-white">Four co-founders from NMAMIT</h2>
+            <h2 className="mt-2 text-3xl font-black text-slate-900 dark:text-white">Our founder and co-founders</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Meet the student team behind a more connected local blood donor network.</p>
           </div>
           <div className="relative grid gap-6 sm:grid-cols-[0.8fr_1.2fr] sm:items-center">
-            <div className="founder-portrait mx-auto flex aspect-square w-full max-w-[17rem] items-center justify-center rounded-[2rem] text-6xl font-black text-rose-700 dark:text-rose-200" aria-hidden="true">{founder.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</div>
+            <div className="founder-portrait mx-auto aspect-[4/5] w-full max-w-[17rem] overflow-hidden rounded-[2rem]">
+              <img src={founder.image} alt={founder.name} className="h-full w-full object-cover object-top" />
+            </div>
             <div key={founder.name} className="founder-slide py-4 sm:py-8" aria-live="polite" aria-atomic="true">
-              <span className="text-xs font-black tracking-[0.2em] text-rose-600 dark:text-rose-400">CO-FOUNDER {founder.number} / 04</span>
+              <span className="text-xs font-black tracking-[0.2em] text-rose-600 dark:text-rose-400">{founder.role.toUpperCase()} {founder.number} / 04</span>
               <h3 className="mt-3 text-3xl font-black text-slate-900 dark:text-white sm:text-4xl">{founder.name}</h3>
-              <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">NMAMIT · Founding team</p>
+              <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">NMAMIT · {founder.role}</p>
               <p className="mt-5 max-w-lg text-base leading-7 text-slate-700 dark:text-slate-300">Part of the student team building RaktaRun to help connect nearby donors with hospitals across coastal Karnataka.</p>
               <div className="mt-7 flex items-center gap-4">
                 <button type="button" aria-label="Previous co-founder" onClick={() => setActiveFounder((activeFounder + founders.length - 1) % founders.length)} className="founder-control"><ArrowLeft className="h-4 w-4" /></button>

@@ -24,6 +24,13 @@ const COMPATIBILITY_DATA: Record<string, { canGiveTo: string[]; isUniversal?: bo
   'AB+': { canGiveTo: ['AB+'], note: 'Universal recipient of red cells; universal life-saving plasma donor.' },
 };
 
+const teamMembers = [
+  { name: 'Maneesh Bailady', role: 'Co-Founder', image: '/team/maneesh-bailady.jpeg' },
+  { name: 'Pratheek S Shetty', role: 'Founder', image: '/team/pratheek-s-shetty.jpeg' },
+  { name: 'Sudeep Shetty', role: 'Co-Founder', image: '/team/sudeep-shetty.jpeg' },
+  { name: 'Banish Devadiga', role: 'Co-Founder', image: '/team/banish-devadiga.jpeg' },
+];
+
 export default function HomePage() {
   const [selectedGroup, setSelectedGroup] = useState<string>('O-');
   const compInfo = COMPATIBILITY_DATA[selectedGroup] || COMPATIBILITY_DATA['O-'];
@@ -275,17 +282,31 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="founders-teaser relative isolate overflow-hidden rounded-[2rem] border border-white/70 px-6 py-10 text-center shadow-xl dark:border-white/10 sm:px-12 sm:py-14">
+        <section id="meet-the-team" className="founders-teaser relative isolate overflow-hidden rounded-[2rem] border border-white/70 px-6 py-10 text-center shadow-xl dark:border-white/10 sm:px-12 sm:py-14">
           <div className="founders-teaser-orb pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-rose-400/25 blur-3xl" />
           <div className="founders-teaser-orb founders-teaser-orb-delay pointer-events-none absolute -bottom-28 -left-12 h-64 w-64 rounded-full bg-amber-300/25 blur-3xl" />
-          <div className="relative mx-auto max-w-xl">
+          <div className="relative">
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-300">The people behind RaktaRun</span>
-            <h2 className="mt-3 text-3xl font-black text-slate-900 dark:text-white sm:text-4xl">Meet the founding team</h2>
+            <h2 className="mt-3 text-3xl font-black text-slate-900 dark:text-white sm:text-4xl">Meet the Team</h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600 dark:text-slate-300">
-              Get to know the four NMAMIT students building a stronger donor network for coastal Karnataka.
+              Meet the people building a stronger donor network for coastal Karnataka.
             </p>
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {teamMembers.map((person, index) => (
+                <article key={person.name} className="team-card group overflow-hidden rounded-2xl border border-white/70 bg-white/75 text-left shadow-lg shadow-emerald-950/5 transition duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-white/10 dark:bg-slate-950/40">
+                  <div className="relative aspect-[4/5] overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <img src={person.image} alt={person.name} loading="lazy" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]" />
+                    <span className="absolute left-3 top-3 rounded-full border border-white/70 bg-white/85 px-2.5 py-1 text-[10px] font-black tracking-wider text-rose-700 backdrop-blur dark:border-white/10 dark:bg-slate-950/75 dark:text-rose-300">0{index + 1}</span>
+                  </div>
+                  <div className="p-4 sm:p-5">
+                    <h3 className="text-base font-black text-slate-900 dark:text-white">{person.name}</h3>
+                    <p className="mt-1 text-xs font-bold uppercase tracking-[0.14em] text-rose-700 dark:text-rose-300">{person.role}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
             <Link to="/about" className="founders-glass-button founders-cta mt-7 inline-flex items-center gap-2 rounded-2xl px-6 py-4 text-sm font-bold text-slate-900 transition dark:text-white">
-              <Users className="h-4 w-4" /> Meet our co-founders <ArrowRight className="h-4 w-4" />
+              <Users className="h-4 w-4" /> More about our team <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </section>
