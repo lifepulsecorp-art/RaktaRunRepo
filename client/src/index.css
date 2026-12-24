@@ -631,9 +631,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .team-card:hover .team-photo {
   filter: brightness(1.02) contrast(1.07) saturate(1.05);
 }
-.team-photo-sudeep { transform: scale(1.035); }
+.team-photo-sudeep { transform: scale(1); }
 .team-photo-banish { transform: scale(1.24); }
-.team-card:hover .team-photo-sudeep { transform: scale(1.075); }
+.team-card:hover .team-photo-sudeep { transform: scale(1.045); }
 .team-card:hover .team-photo-banish { transform: scale(1.28); }
 
 .founder-slide { animation: founder-fade-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
