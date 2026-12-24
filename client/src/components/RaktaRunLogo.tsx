@@ -10,12 +10,12 @@ interface RaktaRunLogoProps {
 }
 
 const sizeMap = {
-  sm: 'h-14 w-24',
-  md: 'h-20 w-32',
-  lg: 'h-28 w-44',
-  xl: 'h-36 w-56',
-  nav: 'h-20 w-32 min-[420px]:h-28 min-[420px]:w-44',
-  hero: 'h-72 w-96 xl:h-[21rem] xl:w-[31.5rem]',
+  sm: 'h-12 w-20',
+  md: 'h-18 w-30',
+  lg: 'h-26 w-42',
+  xl: 'h-34 w-54',
+  nav: 'h-14 w-24 min-[420px]:h-16 min-[420px]:w-28',
+  hero: 'h-72 w-[26rem] xl:h-[22rem] xl:w-[32rem]',
 } as const;
 
 export const RaktaRunLogo: React.FC<RaktaRunLogoProps> = ({
@@ -34,7 +34,7 @@ export const RaktaRunLogo: React.FC<RaktaRunLogoProps> = ({
       to={destination}
       aria-label={label}
       title={label}
-      className={`inline-flex max-w-full select-none ${className}`}
+      className={`inline-flex max-w-full select-none items-center ${className}`}
     >
       <img
         src="/raktarun-logo.png"
@@ -44,10 +44,10 @@ export const RaktaRunLogo: React.FC<RaktaRunLogoProps> = ({
       />
       {theme === 'auto' && (
         <img
-          src="/raktarun-logo-dark-header.png"
+          src="/raktarun-logo-dark-crisp.png"
           alt=""
           aria-hidden="true"
-          className={`${sizeMap[size]} hidden max-w-full shrink-0 rounded-xl object-contain dark:bg-slate-900/90 dark:p-1.5 dark:drop-shadow-md dark:block ${animate ? 'animate-heart-pulse' : ''}`}
+          className={`${sizeMap[size]} hidden max-w-full shrink-0 object-contain drop-shadow-[0_0_18px_rgba(224,36,46,0.34)] dark:block ${animate ? 'animate-heart-pulse' : ''}`}
         />
       )}
     </Link>

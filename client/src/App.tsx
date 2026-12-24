@@ -9,9 +9,12 @@ function AppContent() {
   const { loading } = useAuth();
   if (loading) {
     return (
-      <main className="app-shell flex min-h-screen flex-col items-center justify-center overflow-hidden text-slate-800 dark:text-white">
+      <main className="app-shell flex min-h-screen flex-col items-center justify-center overflow-hidden text-slate-900 dark:text-slate-50">
         <div className="startup-logo-glow"><RaktaRunLogo size="lg" /></div>
-        <p className="mt-6 text-xs font-bold uppercase tracking-[0.24em] text-rose-700 dark:text-rose-300">Every minute matters</p>
+        <div className="crimson-lightbar mt-8 w-44" />
+        <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.34em] text-amber-700 dark:text-amber-300">
+          Every Second Counts
+        </p>
       </main>
     );
   }
