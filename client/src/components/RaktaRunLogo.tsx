@@ -47,7 +47,7 @@ export const RaktaRunLogo: React.FC<RaktaRunLogoProps> = ({
           src="/raktarun-logo-dark-crisp.png"
           alt=""
           aria-hidden="true"
-          className={`${sizeMap[size]} hidden max-w-full shrink-0 object-contain drop-shadow-[0_0_18px_rgba(224,36,46,0.34)] dark:block ${animate ? 'animate-heart-pulse' : ''}`}
+          className={`${sizeMap[size]} hidden max-w-full shrink-0 object-contain drop-shadow-[0_0_14px_rgba(255,255,255,0.22)] dark:block ${animate ? 'animate-heart-pulse' : ''}`}
         />
       )}
     </Link>

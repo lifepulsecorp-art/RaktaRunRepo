@@ -20,79 +20,77 @@ export default function AboutPage() {
 
   return (
     <AppLayout withSidebar={false}>
-      <div className="mx-auto max-w-6xl space-y-12 py-2 sm:py-6">
-        <section className="carbon-sheen atelier-frame relative overflow-hidden rounded-md border border-amber-300/20 bg-slate-950 px-6 py-14 text-white shadow-2xl sm:px-12 sm:py-20">
-          <div className="pointer-events-none absolute -right-12 -top-24 h-80 w-80 rounded-full bg-rose-600/20 blur-[100px]" />
+      <div className="mx-auto max-w-6xl space-y-10 py-1 sm:py-4">
+        <section className="home-hero relative overflow-hidden rounded-[36px] px-7 py-14 sm:px-12 sm:py-18">
           <div className="relative max-w-3xl space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-sm border border-amber-300/30 bg-amber-300/10 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.24em] text-amber-300">
-              <HeartPulse className="h-3.5 w-3.5" /> Heritage & Mission
+            <span className="ios-tile inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              <HeartPulse className="h-3.5 w-3.5 text-rose-500" /> Heritage & Mission
             </span>
-            <h1 className="text-4xl font-semibold leading-[1.02] tracking-tight sm:text-6xl">
+            <h1 className="text-4xl font-semibold leading-[1.02] tracking-tight text-slate-950 dark:text-white sm:text-6xl">
               A nearby donor can change everything.
             </h1>
-            <p className="max-w-2xl text-sm leading-7 text-slate-300/90 sm:text-base">
+            <p className="max-w-2xl text-sm leading-7 text-slate-600 dark:text-slate-300 sm:text-base">
               RaktaRun connects hospitals, blood banks, and screened donors across coastal Karnataka. The network helps care teams share urgent needs with eligible donors close to the facility—faster, clearer, and verified.
             </p>
             <Link
               to="/register"
-              className="luxury-btn-primary luxury-btn-sheen inline-flex items-center gap-2.5 rounded-sm px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white"
+              className="luxury-btn-primary luxury-btn-sheen inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold text-white"
             >
               Join the Network <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <div className="crimson-lightbar pointer-events-none absolute inset-x-0 bottom-0" />
+          <div className="crimson-lightbar pointer-events-none absolute inset-x-10 bottom-0 opacity-80 rounded-full" />
         </section>
 
-        <section className="grid gap-px overflow-hidden rounded-md border border-slate-300/70 bg-slate-300/70 sm:grid-cols-3 dark:border-amber-300/20 dark:bg-white/10">
+        <section className="grid gap-5 sm:grid-cols-3">
           {[
-            { icon: MapPin, index: '01', title: 'Local by Design', text: 'Location-based matching keeps urgent requests tightly focused on the responders closest to the facility.' },
-            { icon: ShieldCheck, index: '02', title: 'Screened & Verified', text: 'Every donor and healthcare authority undergoes structured verification before accessing live dispatch.' },
-            { icon: Users, index: '03', title: 'Community Powered', text: 'Hospitals, blood banks, donors, and neighbors operate as one coordinated coastal network.' },
-          ].map(({ icon: Icon, index, title, text }) => (
-            <article key={title} className="bg-slate-50/95 p-7 dark:bg-[#0c0d10]">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.24em] text-amber-700 dark:text-amber-300">
-                  PILLAR // {index}
-                </span>
-                <Icon className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+            { icon: MapPin, title: 'Local by Design', text: 'Location-based matching keeps urgent requests tightly focused on the responders closest to the facility.', tint: 'bg-rose-500/15 text-rose-600 dark:text-rose-300' },
+            { icon: ShieldCheck, title: 'Screened & Verified', text: 'Every donor and healthcare authority undergoes structured verification before accessing live dispatch.', tint: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' },
+            { icon: Users, title: 'Community Powered', text: 'Hospitals, blood banks, donors, and neighbors operate as one coordinated coastal network.', tint: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' },
+          ].map(({ icon: Icon, title, text, tint }) => (
+            <article key={title} className="ios-glass ios-glass-interactive rounded-[28px] p-7">
+              <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${tint}`}>
+                <Icon className="h-5 w-5" />
               </div>
-              <h2 className="mt-5 text-base font-semibold uppercase tracking-[0.14em] text-slate-950 dark:text-white">{title}</h2>
-              <p className="mt-2.5 text-sm leading-6 text-slate-600 dark:text-slate-400">{text}</p>
+              <h2 className="mt-5 text-lg font-semibold text-slate-950 dark:text-white">{title}</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{text}</p>
             </article>
           ))}
         </section>
 
-        <section className="founder-carousel atelier-frame relative overflow-hidden rounded-md p-6 sm:p-12">
+        <section className="founder-carousel relative overflow-hidden rounded-[36px] p-7 sm:p-12">
           <div className="relative mb-8 max-w-2xl">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-700 dark:text-amber-300">
+            <span className="ios-tile inline-flex rounded-full px-3.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
               The Founding Team
             </span>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
               Founder & Co-Founders
             </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
               Meet the student team behind a faster, more connected blood donor network.
             </p>
           </div>
           <div className="relative grid gap-8 sm:grid-cols-[0.8fr_1.2fr] sm:items-center">
-            <div className="founder-portrait mx-auto aspect-[4/5] w-full max-w-[18rem] overflow-hidden rounded-sm">
-              <img src={founder.image} alt={founder.name} className={`team-photo ${founder.cropClass || ''} h-full w-full object-cover object-top transition duration-500`} />
+            <div className="ios-tile mx-auto w-full max-w-[19rem] rounded-[30px] p-2">
+              <div className="founder-portrait aspect-[4/5] w-full overflow-hidden rounded-[24px]">
+                <img src={founder.image} alt={founder.name} className={`team-photo ${founder.cropClass || ''} h-full w-full object-cover object-top transition duration-500`} />
+              </div>
             </div>
             <div key={founder.name} className="founder-slide py-2 sm:py-6" aria-live="polite" aria-atomic="true">
-              <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.26em] text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center rounded-full border border-amber-500/35 bg-amber-500/12 px-3.5 py-1 font-mono-tech text-xs font-semibold text-amber-800 dark:border-amber-300/35 dark:text-amber-200">
                 {founder.role} · {founder.number} / 04
               </span>
-              <h3 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl">
+              <h3 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl">
                 {founder.name}
               </h3>
-              <p className="mt-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+              <p className="mt-2 text-sm font-medium text-slate-500 dark:text-slate-400">
                 NMAMIT · {founder.role}
               </p>
-              <div className="heritage-rule my-5 max-w-xs" />
+              <div className="ios-specular-rule my-5 max-w-xs" />
               <p className="max-w-lg text-sm leading-7 text-slate-700 dark:text-slate-300 sm:text-base">
                 Part of the founding team engineering RaktaRun to connect nearby screened donors with trauma care hospitals across coastal Karnataka.
               </p>
-              <div className="mt-8 flex items-center gap-4">
+              <div className="mt-8 flex items-center gap-3.5">
                 <button
                   type="button"
                   aria-label="Previous founder"
@@ -126,7 +124,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="rounded-md border border-amber-600/30 bg-gradient-to-br from-amber-50 via-slate-50 to-rose-50/50 p-8 text-center dark:border-amber-300/25 dark:from-[#12100b] dark:via-[#0a0b0e] dark:to-[#17090b] sm:p-12">
+        <section className="ios-glass rounded-[36px] p-9 text-center sm:p-14">
           <h2 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
             Every verified responder strengthens the grid.
           </h2>
@@ -135,7 +133,7 @@ export default function AboutPage() {
           </p>
           <Link
             to="/register"
-            className="luxury-btn-gold luxury-btn-sheen mt-6 inline-flex items-center gap-2.5 rounded-sm px-7 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em]"
+            className="luxury-btn-gold luxury-btn-sheen mt-6 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold"
           >
             Get Started <ArrowRight className="h-4 w-4" />
           </Link>

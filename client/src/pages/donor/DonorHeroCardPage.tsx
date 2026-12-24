@@ -15,6 +15,29 @@ const BADGE_DESCRIPTIONS: Record<string, { label: string; icon: string; desc: st
   community_champion: { label: 'Community Champion', icon: '✧', desc: 'Active contributor to regional blood awareness and public mobilisation.' },
 };
 
+function drawAurora(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = '#050508';
+  ctx.fillRect(0, 0, w, h);
+
+  const g1 = ctx.createRadialGradient(w * 0.16, h * 0.14, 0, w * 0.16, h * 0.14, w * 0.72);
+  g1.addColorStop(0, 'rgba(225,45,57,0.34)');
+  g1.addColorStop(1, 'transparent');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, w, h);
+
+  const g2 = ctx.createRadialGradient(w * 0.86, h * 0.24, 0, w * 0.86, h * 0.24, w * 0.65);
+  g2.addColorStop(0, 'rgba(229,198,125,0.28)');
+  g2.addColorStop(1, 'transparent');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, w, h);
+
+  const g3 = ctx.createRadialGradient(w * 0.72, h * 0.86, 0, w * 0.72, h * 0.86, w * 0.65);
+  g3.addColorStop(0, 'rgba(77,163,255,0.2)');
+  g3.addColorStop(1, 'transparent');
+  ctx.fillStyle = g3;
+  ctx.fillRect(0, 0, w, h);
+}
+
 export const DonorHeroCardPage: React.FC = () => {
   const { roleData } = useAuth();
   const [format, setFormat] = useState<'story' | 'landscape'>('story');
@@ -39,127 +62,102 @@ export const DonorHeroCardPage: React.FC = () => {
       canvas.width = 1080;
       canvas.height = 1920;
 
-      const gradient = ctx.createLinearGradient(0, 0, 1080, 1920);
-      gradient.addColorStop(0, '#050507');
-      gradient.addColorStop(0.42, '#14080a');
-      gradient.addColorStop(0.75, '#0b0c10');
-      gradient.addColorStop(1, '#040405');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 1080, 1920);
+      drawAurora(ctx, 1080, 1920);
 
-      ctx.strokeStyle = 'rgba(223, 192, 123, 0.5)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(42, 42, 996, 1836);
-
-      const bar = ctx.createLinearGradient(42, 0, 1038, 0);
-      bar.addColorStop(0, 'transparent');
-      bar.addColorStop(0.5, '#e0242e');
-      bar.addColorStop(1, 'transparent');
-      ctx.fillStyle = bar;
-      ctx.fillRect(42, 42, 996, 5);
-
-      ctx.fillStyle = '#dfc07b';
-      ctx.font = `600 42px ${SF_FONT}`;
+      ctx.fillStyle = '#e5c67d';
+      ctx.font = `600 40px ${SF_FONT}`;
       ctx.textAlign = 'center';
       ctx.fillText('RAKTARUN HERO', 540, 215);
 
-      ctx.fillStyle = '#99938a';
+      ctx.fillStyle = '#9f9a91';
       ctx.font = `500 24px ${SF_FONT}`;
-      ctx.fillText('COASTAL KARNATAKA EMERGENCY GRID', 540, 272);
+      ctx.fillText('Coastal Karnataka Emergency Network', 540, 268);
 
-      ctx.fillStyle = 'rgba(15, 16, 20, 0.9)';
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
       ctx.beginPath();
-      ctx.roundRect(100, 365, 880, 960, 10);
+      ctx.roundRect(88, 355, 904, 980, 56);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(223, 192, 123, 0.35)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+      ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.fillStyle = '#dfc07b';
+      ctx.fillStyle = '#e5c67d';
       ctx.font = `600 26px ${SF_FONT}`;
-      ctx.fillText('VERIFIED EMERGENCY RESPONDER', 540, 465);
+      ctx.fillText('VERIFIED EMERGENCY RESPONDER', 540, 468);
 
-      ctx.fillStyle = '#f6f4ef';
+      ctx.fillStyle = '#f7f6f4';
       ctx.font = `600 72px ${SF_FONT}`;
-      ctx.fillText(heroName, 540, 565);
+      ctx.fillText(heroName, 540, 568);
 
       ctx.font = `600 42px ${SF_FONT}`;
-      ctx.fillStyle = '#e05258';
-      ctx.fillText(`${bloodGroup} Blood Donor`, 540, 685);
+      ctx.fillStyle = '#ee5961';
+      ctx.fillText(`${bloodGroup} Blood Donor`, 540, 688);
 
-      ctx.fillStyle = '#c2bab0';
+      ctx.fillStyle = '#c7c2b9';
       ctx.font = `500 32px ${SF_FONT}`;
-      ctx.fillText(`${district} District  ·  Verified`, 540, 765);
+      ctx.fillText(`${district} District  ·  Verified`, 540, 768);
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(220, 860);
       ctx.lineTo(860, 860);
       ctx.stroke();
 
-      ctx.fillStyle = '#dfc07b';
+      ctx.fillStyle = '#e5c67d';
       ctx.font = `600 58px ${SF_FONT}`;
       ctx.fillText(`${totalDonations} Life-Saving Donations`, 540, 985);
 
-      ctx.fillStyle = '#a49e94';
+      ctx.fillStyle = '#a6a198';
       ctx.font = `400 30px ${SF_FONT}`;
       ctx.fillText(`${totalResponses} Emergency Dispatches Answered`, 540, 1060);
 
-      ctx.fillStyle = '#f6f4ef';
+      ctx.fillStyle = '#f7f6f4';
       ctx.font = `500 48px ${SF_FONT}`;
       ctx.fillText('“He didn’t just receive an alert.', 540, 1465);
       ctx.fillText('He responded.”', 540, 1538);
 
-      ctx.fillStyle = '#e05258';
+      ctx.fillStyle = '#ee5961';
       ctx.font = `600 38px ${SF_FONT}`;
-      ctx.fillText('RAKTARUN', 540, 1690);
+      ctx.fillText('RaktaRun', 540, 1690);
 
-      ctx.fillStyle = '#99938a';
+      ctx.fillStyle = '#9f9a91';
       ctx.font = `400 26px ${SF_FONT}`;
       ctx.fillText('Right Donor. Right Time. More Lives.', 540, 1748);
     } else {
       canvas.width = 1200;
       canvas.height = 630;
 
-      const gradient = ctx.createLinearGradient(0, 0, 1200, 630);
-      gradient.addColorStop(0, '#07080a');
-      gradient.addColorStop(0.55, '#12080a');
-      gradient.addColorStop(1, '#26090c');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 1200, 630);
+      drawAurora(ctx, 1200, 630);
 
-      ctx.strokeStyle = 'rgba(223, 192, 123, 0.45)';
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.roundRect(42, 42, 1116, 546, 44);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(28, 28, 1144, 574);
-
-      const bar = ctx.createLinearGradient(0, 0, 1200, 0);
-      bar.addColorStop(0, 'transparent');
-      bar.addColorStop(0.5, '#e0242e');
-      bar.addColorStop(1, 'transparent');
-      ctx.fillStyle = bar;
-      ctx.fillRect(0, 616, 1200, 4);
+      ctx.stroke();
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#dfc07b';
+      ctx.fillStyle = '#e5c67d';
       ctx.font = `600 22px ${SF_FONT}`;
-      ctx.fillText('RAKTARUN  ·  EMERGENCY HERO CREDENTIAL', 72, 92);
+      ctx.fillText('RAKTARUN  ·  VERIFIED HERO CREDENTIAL', 96, 126);
 
-      ctx.fillStyle = '#f6f4ef';
-      ctx.font = `600 70px ${SF_FONT}`;
-      ctx.fillText(heroName, 72, 232);
+      ctx.fillStyle = '#f7f6f4';
+      ctx.font = `600 72px ${SF_FONT}`;
+      ctx.fillText(heroName, 96, 256);
 
       ctx.font = `500 30px ${SF_FONT}`;
-      ctx.fillStyle = '#c2bab0';
-      ctx.fillText(`${district.toUpperCase()} DISTRICT  ·  ${bloodGroup} DONOR`, 72, 294);
+      ctx.fillStyle = '#c7c2b9';
+      ctx.fillText(`${district} District  ·  ${bloodGroup} Donor`, 96, 318);
 
-      ctx.fillStyle = '#dfc07b';
+      ctx.fillStyle = '#e5c67d';
       ctx.font = `600 44px ${SF_FONT}`;
-      ctx.fillText(`${totalDonations} Verified Life-Saving Donations`, 72, 412);
+      ctx.fillText(`${totalDonations} Verified Life-Saving Donations`, 96, 426);
 
-      ctx.fillStyle = '#99938a';
+      ctx.fillStyle = '#9f9a91';
       ctx.font = `400 24px ${SF_FONT}`;
-      ctx.fillText('“Right Donor. Right Time. More Lives.”', 72, 526);
+      ctx.fillText('“Right Donor. Right Time. More Lives.”', 96, 520);
     }
   };
 
@@ -196,44 +194,43 @@ export const DonorHeroCardPage: React.FC = () => {
   return (
     <AppLayout
       title="My Hero Recognition Studio"
-      subtitle="Preview & download your verified life-saving contribution cards"
+      subtitle="Preview & download your verified Liquid Glass hero cards"
       actions={
         <Link
           to="/hero-wall"
-          className="inline-flex items-center gap-1.5 rounded-sm border border-amber-600/35 bg-amber-500/10 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-800 hover:border-amber-600/60 dark:border-amber-300/30 dark:bg-amber-300/10 dark:text-amber-300 transition"
+          className="luxury-btn-glass inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
         >
-          <Sparkles className="h-3.5 w-3.5" /> Public Hero Wall →
+          <Sparkles className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" /> Public Hero Wall →
         </Link>
       }
       withSidebar={true}
     >
       <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-8 items-start">
-        {/* Card Preview Column */}
-        <div className="ui-card atelier-frame rounded-md border p-6 flex flex-col items-center">
+        <div className="ios-glass rounded-[32px] p-6 sm:p-7 flex flex-col items-center">
           <div className="w-full flex flex-wrap items-center justify-between gap-3 mb-5">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-900 dark:text-white flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-slate-950 dark:text-white flex items-center gap-2">
               <Camera className="h-4 w-4 text-amber-700 dark:text-amber-300" /> Live Credential Preview
             </h2>
-            <div className="flex rounded-sm border border-slate-300/80 bg-slate-100 p-0.5 dark:border-white/15 dark:bg-black/60 text-[10px] font-semibold uppercase tracking-[0.14em]">
+            <div className="flex rounded-full border border-slate-200/70 bg-black/[0.04] p-1 dark:border-white/12 dark:bg-white/[0.06] text-xs font-semibold">
               <button
                 onClick={() => setFormat('story')}
-                className={`rounded-[2px] px-3 py-1.5 transition ${format === 'story' ? 'luxury-btn-primary text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'}`}
+                className={`rounded-full px-3.5 py-1.5 transition ${format === 'story' ? 'luxury-btn-primary text-white' : 'text-slate-600 dark:text-slate-300'}`}
               >
                 Story (9:16)
               </button>
               <button
                 onClick={() => setFormat('landscape')}
-                className={`rounded-[2px] px-3 py-1.5 transition ${format === 'landscape' ? 'luxury-btn-primary text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'}`}
+                className={`rounded-full px-3.5 py-1.5 transition ${format === 'landscape' ? 'luxury-btn-primary text-white' : 'text-slate-600 dark:text-slate-300'}`}
               >
                 Banner
               </button>
             </div>
           </div>
 
-          <div className="w-full flex justify-center rounded-sm border border-slate-200 bg-slate-950/90 p-5 overflow-hidden dark:border-white/10">
+          <div className="ios-tile w-full flex justify-center rounded-[26px] p-5 overflow-hidden">
             <canvas
               ref={canvasRef}
-              className="rounded-sm shadow-2xl border border-amber-300/20"
+              className="rounded-3xl shadow-2xl border border-white/20"
               style={{
                 maxHeight: format === 'story' ? '540px' : '260px',
                 width: 'auto',
@@ -245,51 +242,50 @@ export const DonorHeroCardPage: React.FC = () => {
           <div className="mt-6 w-full flex flex-col sm:flex-row gap-3">
             <button
               onClick={downloadCard}
-              className="luxury-btn-gold luxury-btn-sheen flex-1 flex items-center justify-center gap-2 rounded-sm py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em]"
+              className="luxury-btn-gold luxury-btn-sheen flex-1 flex items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold"
             >
               <Download className="h-4 w-4" /> Download High-Res PNG ({format === 'story' ? '1080×1920' : '1200×630'})
             </button>
           </div>
-          <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400 text-center">
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400 text-center">
             Certified by RaktaRun Emergency Network for Udupi & Dakshina Kannada.
           </p>
         </div>
 
-        {/* Donor Stats & Consent Column */}
         <div className="space-y-6">
-          <div className="ui-card rounded-md border p-6">
+          <div className="ios-glass rounded-[32px] p-6 sm:p-7">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-sm border border-rose-500/35 bg-rose-500/10 font-mono-tech text-lg font-semibold text-rose-700 dark:text-rose-400">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-500/35 bg-rose-500/15 font-mono-tech text-lg font-semibold text-rose-700 dark:text-rose-300">
                 {bloodGroup}
               </div>
               <div>
                 <h3 className="text-xl font-semibold text-slate-950 dark:text-white">{heroName}</h3>
-                <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">{district} · Verified Donor</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{district} · Verified Donor</p>
               </div>
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-slate-200/80 bg-slate-200/80 text-center dark:border-white/10 dark:bg-white/10">
-              <div className="bg-slate-50 p-4 dark:bg-[#090a0d]">
+            <div className="mt-6 grid grid-cols-2 gap-3.5 text-center">
+              <div className="ios-tile rounded-[22px] p-4">
                 <span className="font-mono-tech text-3xl font-semibold text-emerald-700 dark:text-emerald-300">{totalDonations}</span>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mt-1">Donations</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Donations</p>
               </div>
-              <div className="bg-slate-50 p-4 dark:bg-[#090a0d]">
+              <div className="ios-tile rounded-[22px] p-4">
                 <span className="font-mono-tech text-3xl font-semibold text-amber-700 dark:text-amber-300">{totalResponses}</span>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mt-1">Dispatches</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Dispatches</p>
               </div>
             </div>
 
             <div className="mt-6">
-              <h4 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 mb-3">Earned Honors</h4>
-              <div className="space-y-2">
+              <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">Earned Honors</h4>
+              <div className="space-y-2.5">
                 {badges.map((b: string) => {
                   const info = BADGE_DESCRIPTIONS[b] || { label: b.replace(/_/g, ' '), icon: '✦', desc: 'Verified emergency contribution.' };
                   return (
-                    <div key={b} className="flex items-start gap-3 rounded-sm border border-slate-200/80 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-black/40">
+                    <div key={b} className="ios-tile flex items-start gap-3 rounded-2xl p-3.5">
                       <span className="text-lg text-amber-700 dark:text-amber-300">{info.icon}</span>
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-amber-800 dark:text-amber-300">{info.label}</p>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{info.desc}</p>
+                        <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{info.label}</p>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300/80 mt-0.5">{info.desc}</p>
                       </div>
                     </div>
                   );
@@ -298,20 +294,20 @@ export const DonorHeroCardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="ui-card rounded-md border p-6">
+          <div className="ios-glass rounded-[32px] p-6 sm:p-7">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-900 dark:text-white flex items-center gap-2">
+              <h4 className="text-sm font-semibold text-slate-950 dark:text-white flex items-center gap-2">
                 <Share2 className="h-4 w-4 text-amber-700 dark:text-amber-300" /> Public Hero Wall Setting
               </h4>
-              {consentNotice && <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">{consentNotice}</span>}
+              {consentNotice && <span className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold">{consentNotice}</span>}
             </div>
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               When enabled, your first name, blood group, and completed donation count appear on the public RaktaRun Hero Wall. Exact location and contact details stay strictly private.
             </p>
 
-            <div className="mt-4 flex items-center justify-between rounded-sm border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-black/40">
+            <div className="ios-tile mt-4 flex items-center justify-between rounded-[22px] p-4">
               <div>
-                <span className="block text-xs font-semibold text-slate-900 dark:text-white">Feature profile on Public Hero Wall</span>
+                <span className="block text-xs font-semibold text-slate-950 dark:text-white">Feature profile on Public Hero Wall</span>
                 <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                   {consent ? 'Visible to community' : 'Kept private'}
                 </span>
@@ -321,16 +317,16 @@ export const DonorHeroCardPage: React.FC = () => {
                 role="switch"
                 aria-checked={consent}
                 onClick={() => toggleConsent(!consent)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-amber-400 ${
-                  consent ? 'bg-emerald-600' : 'bg-slate-400 dark:bg-slate-700'
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-white/30 transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+                  consent ? 'bg-emerald-500 shadow-[0_0_16px_rgba(36,156,110,0.45)]' : 'bg-slate-300/80 dark:bg-white/15'
                 }`}
                 title="Toggle public recognition on hero wall"
               >
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
-                    consent ? 'translate-x-5' : 'translate-x-0'
-                  }`}
+                  className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                    consent ? 'translate-x-5' : 'translate-x-0.5'
+                  } mt-[1px]`}
                 />
               </button>
             </div>

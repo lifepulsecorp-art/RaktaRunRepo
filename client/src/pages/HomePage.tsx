@@ -10,6 +10,7 @@ import {
   Building2,
   Users,
   ShieldCheck,
+  Activity,
 } from 'lucide-react';
 import { RaktaRunLogo } from '../components/RaktaRunLogo';
 import { BRAND_TAGLINE } from '../constants/brand';
@@ -33,10 +34,10 @@ const teamMembers = [
 ];
 
 const metrics = [
-  { spec: '01', label: 'Avg Response', value: '7.2 min', detail: 'Alert to verified donor acceptance', icon: Clock, accent: 'text-rose-600 dark:text-rose-400' },
-  { spec: '02', label: 'Screened Donors', value: '1,420+', detail: 'Certified by partner blood banks', icon: Users, accent: 'text-emerald-700 dark:text-emerald-300' },
-  { spec: '03', label: 'Trauma Centers', value: '38 Units', detail: 'Kasturba, AJ, Wenlock & network', icon: Building2, accent: 'text-amber-700 dark:text-amber-300' },
-  { spec: '04', label: 'GPS Transit', value: '100% Live', detail: 'Precision turn-by-turn dispatch', icon: Navigation, accent: 'text-sky-700 dark:text-sky-300' },
+  { label: 'Avg Response', value: '7.2 min', detail: 'Alert to donor acceptance', icon: Clock, iconBg: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/25' },
+  { label: 'Screened Donors', value: '1,420+', detail: 'Partner blood bank verified', icon: Users, iconBg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' },
+  { label: 'Trauma Centers', value: '38 Units', detail: 'Kasturba, AJ, Wenlock & grid', icon: Building2, iconBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25' },
+  { label: 'GPS Transit', value: '100% Live', detail: 'Turn-by-turn dispatch sync', icon: Navigation, iconBg: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/25' },
 ];
 
 const protocolSteps = [
@@ -63,159 +64,203 @@ export default function HomePage() {
 
   return (
     <AppLayout withSidebar={false}>
-      <div className="mx-auto max-w-7xl space-y-20 py-2 sm:space-y-24 sm:py-6">
-        {/* Flagship Bugatti x Royal Enfield Hero Stage */}
-        <section className="home-hero atelier-frame carbon-sheen relative overflow-hidden rounded-md px-6 py-14 sm:px-12 sm:py-20 lg:px-16 lg:py-24">
-          {/* Ambient radial showroom spotlights */}
-          <div className="pointer-events-none absolute -right-24 top-1/2 h-[30rem] w-[30rem] -translate-y-1/2 rounded-full bg-rose-600/12 blur-[110px] dark:bg-rose-600/18" />
-          <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-amber-500/10 blur-[90px] dark:bg-amber-400/12" />
-
-          <div className="relative z-10 grid items-center gap-12 lg:grid-cols-[1.22fr_0.78fr]">
-            <div className="space-y-7">
-              {/* Top status strip */}
-              <div className="inline-flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-2 rounded-sm border border-amber-600/35 bg-amber-500/8 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.24em] text-amber-800 dark:border-amber-300/30 dark:bg-amber-300/10 dark:text-amber-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Coastal Karnataka · Est. 2025
+      <div className="mx-auto max-w-7xl space-y-12 py-1 sm:space-y-16 sm:py-4">
+        {/* Flagship iOS 26 Liquid Glass Hero */}
+        <section className="home-hero relative overflow-hidden rounded-[36px] px-6 py-12 sm:px-12 sm:py-18 lg:px-16 lg:py-22">
+          <div className="relative z-10 grid items-center gap-12 lg:grid-cols-[1.18fr_0.82fr]">
+            <div className="space-y-6">
+              {/* Floating Liquid Glass Status Pills */}
+              <div className="inline-flex flex-wrap items-center gap-2.5">
+                <span className="ios-tile inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#249c6e]" />
+                  Coastal Karnataka · Live Grid
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-rose-700 dark:text-rose-400">
-                  Emergency Dispatch Grid
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/12 px-3 py-1.5 text-xs font-semibold text-rose-700 backdrop-blur-md dark:border-rose-400/30 dark:text-rose-300">
+                  <Activity className="h-3.5 w-3.5" /> Emergency Network
                 </span>
               </div>
 
-              {/* Monumental iOS SF Pro Display Headline */}
-              <h1 className="max-w-3xl text-[2.9rem] font-semibold leading-[0.98] tracking-[-0.042em] text-slate-950 dark:text-slate-50 sm:text-6xl lg:text-[5rem]">
+              {/* Monumental iOS 26 SF Pro Display Headline */}
+              <h1 className="max-w-3xl text-[2.85rem] font-semibold leading-[0.98] tracking-[-0.04em] text-slate-950 dark:text-white sm:text-6xl lg:text-[4.85rem]">
                 Every second
                 <br />
-                <span className="text-amber-700 dark:text-amber-300">engineered</span> to
+                <span className="bg-gradient-to-r from-amber-600 via-amber-400 to-rose-500 bg-clip-text text-transparent dark:from-amber-200 dark:via-amber-300 dark:to-rose-400">
+                  engineered
+                </span>{' '}
+                to
                 <br />
                 save a life.
               </h1>
 
-              {/* Signature tagline bar */}
-              <div className="flex items-center gap-4">
-                <span className="h-px w-10 bg-rose-600 dark:bg-amber-300" />
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-800 dark:text-slate-200 sm:text-sm">
-                  {BRAND_TAGLINE}
-                </p>
-              </div>
+              <p className="text-sm font-semibold tracking-[0.04em] text-slate-800 dark:text-slate-200 sm:text-base">
+                {BRAND_TAGLINE}
+              </p>
 
               <p className="max-w-xl text-sm leading-7 text-slate-600 dark:text-slate-300/90 sm:text-base">
                 <span className="font-semibold text-slate-950 dark:text-white">Making Emergency Donor Discovery Faster and Easier.</span>{' '}
-                When trauma strikes, RaktaRun synchronizes hospital-screened donors and emergency blood banks with calm precision and zero friction.
+                When trauma strikes, RaktaRun brings nearby hospital-screened donors and emergency blood banks together inside one calm, instant interface.
               </p>
 
-              {/* Sculpted CTAs */}
-              <div className="flex flex-col items-stretch gap-3.5 pt-2 sm:flex-row sm:items-center">
+              {/* Liquid Glass Capsule CTAs */}
+              <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:items-center">
                 <Link
                   to="/register"
-                  className="luxury-btn-primary luxury-btn-sheen inline-flex items-center justify-center gap-3 rounded-sm px-7 py-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-white"
+                  className="luxury-btn-primary luxury-btn-sheen inline-flex items-center justify-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold text-white"
                 >
                   <span>Join Donor Network</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   to="/hero-wall"
-                  className="inline-flex items-center justify-center gap-2.5 rounded-sm border border-slate-400/60 bg-white/50 px-7 py-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-900 backdrop-blur transition hover:border-amber-600/70 hover:text-amber-800 dark:border-amber-300/35 dark:bg-white/[0.03] dark:text-amber-100 dark:hover:border-amber-300 dark:hover:bg-amber-300/10"
+                  className="luxury-btn-glass inline-flex items-center justify-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold"
                 >
                   <span>Explore Heroes</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
 
-              {/* Verified specifications strip */}
-              <div className="flex flex-wrap items-center gap-x-7 gap-y-2.5 border-t border-slate-300/60 pt-5 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-600 dark:border-white/10 dark:text-slate-400">
-                <span className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" /> Hospital-Screened
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Hospital-screened
                 </span>
-                <span className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" /> Live GPS Dispatch
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-amber-600 dark:text-amber-300" /> Live GPS dispatch
                 </span>
-                <span className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" /> Udupi & Mangaluru
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-rose-600 dark:text-rose-400" /> Udupi & Mangaluru
                 </span>
               </div>
             </div>
 
-            {/* Right Emblem Pedestal */}
+            {/* Right: iOS 26 Optical Liquid Glass Lens Pedestal SVG Graphic */}
             <div className="relative mx-auto hidden w-full max-w-md flex-col items-center justify-center lg:flex">
-              <div className="relative flex aspect-square w-full items-center justify-center rounded-full border border-amber-600/20 bg-white/40 p-10 backdrop-blur-sm dark:border-amber-300/15 dark:bg-white/[0.02]">
-                <div className="pointer-events-none absolute inset-4 rounded-full border border-dashed border-slate-400/25 dark:border-amber-300/15" />
-                <div className="pointer-events-none absolute inset-0 rounded-full bg-radial from-rose-500/10 via-transparent to-transparent" />
-                <RaktaRunLogo size="hero" theme="auto" className="relative z-10 transition-transform duration-700 hover:scale-[1.03]" />
-              </div>
-              <div className="mt-5 flex items-center gap-3 text-[10px] font-mono-tech font-medium uppercase tracking-[0.26em] text-slate-500 dark:text-slate-400">
-                <span>13.3409° N</span>
-                <span className="h-1 w-1 rounded-full bg-amber-600 dark:bg-amber-300" />
-                <span>74.7421° E</span>
+              <div className="relative flex aspect-square w-full items-center justify-center">
+                {/* Ambient halo behind lens */}
+                <div className="ios-pulse-halo pointer-events-none absolute inset-10 rounded-full bg-gradient-to-tr from-rose-500/25 via-amber-400/20 to-sky-400/15 blur-2xl" />
+
+                {/* Precision Optical SVG Rings */}
+                <svg className="ios-ring-spin pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="iosLensGradA" x1="0" y1="0" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#f0daa3" stopOpacity="0.85" />
+                      <stop offset="0.5" stopColor="#ee5961" stopOpacity="0.55" />
+                      <stop offset="1" stopColor="#83c2ff" stopOpacity="0.4" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="200" cy="200" r="186" stroke="url(#iosLensGradA)" strokeWidth="1.2" strokeDasharray="8 10" />
+                  <circle cx="200" cy="200" r="160" stroke="currentColor" strokeOpacity="0.1" strokeWidth="1" />
+                </svg>
+
+                <svg className="ios-ring-spin-reverse pointer-events-none absolute inset-6 h-[calc(100%-3rem)] w-[calc(100%-3rem)]" viewBox="0 0 360 360" fill="none" aria-hidden="true">
+                  <circle cx="180" cy="180" r="164" stroke="url(#iosLensGradA)" strokeWidth="1.5" strokeDasharray="60 180" strokeLinecap="round" />
+                </svg>
+
+                {/* Central Frosted Liquid Glass Disc */}
+                <div className="ios-glass relative z-10 flex h-72 w-72 items-center justify-center rounded-full p-9 dark:bg-black/45">
+                  <RaktaRunLogo size="hero" theme="auto" className="transition-transform duration-700 hover:scale-105" />
+                </div>
+
+                {/* Floating Glass Telemetry Widget Capsules */}
+                <div className="ios-glass absolute -left-6 top-6 z-20 flex shrink-0 items-center gap-3 whitespace-nowrap rounded-full px-4 py-2.5 shadow-xl">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-300">
+                    <Clock className="h-4 w-4" />
+                  </div>
+                  <div className="leading-tight">
+                    <p className="font-mono-tech text-sm font-semibold text-slate-950 dark:text-white">7.2 min</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">Avg Dispatch</p>
+                  </div>
+                </div>
+
+                <div className="ios-glass absolute -right-4 bottom-8 z-20 flex shrink-0 items-center gap-3 whitespace-nowrap rounded-full px-4 py-2.5 shadow-xl">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                    <Navigation className="h-4 w-4" />
+                  </div>
+                  <div className="leading-tight">
+                    <p className="text-xs font-semibold text-slate-950 dark:text-white">GPS Locked</p>
+                    <p className="font-mono-tech text-[11px] text-slate-600 dark:text-slate-300">13.34°N · 74.74°E</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Signature Bugatti taillight bottom bar */}
-          <div className="crimson-lightbar pointer-events-none absolute inset-x-0 bottom-0" />
+          <div className="crimson-lightbar pointer-events-none absolute inset-x-10 bottom-0 opacity-80 rounded-full" />
         </section>
 
-        {/* Instrument Cluster Telemetry Strip */}
-        <section>
-          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-slate-300/70 bg-slate-300/70 sm:grid-cols-2 lg:grid-cols-4 dark:border-amber-300/18 dark:bg-white/10">
-            {metrics.map(({ spec, label, value, detail, icon: Icon, accent }) => (
-              <div
-                key={label}
-                className="group relative bg-slate-50/95 p-6 transition-colors duration-300 hover:bg-white dark:bg-[#0c0d10] dark:hover:bg-[#121419]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-400 dark:text-amber-300/60">
-                    SPEC // {spec}
-                  </span>
-                  <Icon className={`h-4 w-4 ${accent}`} />
+        {/* Floating Liquid Glass Metrics Grid */}
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {metrics.map(({ label, value, detail, icon: Icon, iconBg }) => (
+            <div
+              key={label}
+              className="ios-glass ios-glass-interactive flex flex-col justify-between rounded-[28px] p-6"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{label}</span>
+                <div className={`flex h-10 w-10 items-center justify-center rounded-2xl border backdrop-blur-md ${iconBg}`}>
+                  <Icon className="h-5 w-5" />
                 </div>
-                <p className="mt-5 font-mono-tech text-3xl font-semibold tracking-tight text-slate-950 dark:text-slate-50 sm:text-[2.15rem]">
-                  {value}
-                </p>
-                <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-700 dark:text-slate-200">
-                  {label}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {detail}
-                </p>
-                <div className="absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-gradient-to-r from-rose-600 via-amber-400 to-transparent transition-transform duration-500 group-hover:scale-x-100" />
               </div>
-            ))}
-          </div>
+              <p className="mt-5 font-mono-tech text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
+                {value}
+              </p>
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+                {detail}
+              </p>
+            </div>
+          ))}
         </section>
 
-        {/* Three-Stage Dispatch Architecture */}
-        <section className="carbon-sheen relative overflow-hidden rounded-md border border-slate-800/20 bg-slate-950 px-6 py-14 text-slate-50 sm:px-12 sm:py-16 lg:px-16 dark:border-amber-300/20">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-rose-600/18 blur-[100px]" />
-          <div className="relative grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-            <div className="space-y-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-300">
-                01 // Response Architecture
-              </p>
-              <h2 className="text-3xl font-semibold leading-[1.06] tracking-tight text-white sm:text-5xl">
+        {/* Response Architecture Liquid Glass Sheet with SVG Waveform */}
+        <section className="ios-glass relative overflow-hidden rounded-[36px] p-7 sm:p-12 lg:p-14">
+          <div className="relative z-10 grid gap-10 lg:grid-cols-[0.88fr_1.12fr] lg:items-center">
+            <div className="space-y-5">
+              <span className="ios-tile inline-flex rounded-full px-3.5 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                Response Architecture
+              </span>
+              <h2 className="text-3xl font-semibold leading-[1.06] tracking-tight text-slate-950 dark:text-white sm:text-5xl">
                 Built for speed.
                 <br />
-                <span className="text-amber-300">Guided with calm.</span>
+                <span className="text-rose-600 dark:text-rose-400">Guided with calm.</span>
               </h2>
-              <p className="max-w-md text-sm leading-7 text-slate-300/85">
-                Every stage from emergency requisition to hospital handover is orchestrated with unmistakable clarity—zero noise when minutes decide outcomes.
+              <p className="max-w-md text-sm leading-7 text-slate-600 dark:text-slate-300">
+                Every stage from emergency requisition to hospital handover is designed with unmistakable iOS clarity when minutes matter.
               </p>
+
+              {/* Inline SVG Live Pulse Graphic */}
+              <div className="ios-tile overflow-hidden rounded-2xl p-4">
+                <svg viewBox="0 0 360 64" className="h-14 w-full" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="ecgGrad" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#e5c67d" stopOpacity="0.2" />
+                      <stop offset="0.35" stopColor="#ee5961" />
+                      <stop offset="0.65" stopColor="#f0daa3" />
+                      <stop offset="1" stopColor="#4da3ff" stopOpacity="0.25" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M0 36 H70 L86 36 L98 14 L112 54 L126 6 L140 58 L152 30 L166 36 H225 L238 22 L252 46 L266 12 L280 50 L292 36 H360"
+                    stroke="url(#ecgGrad)"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <div className="mt-1 flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <span>Dispatch Telemetry</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">Nominal · Active</span>
+                </div>
+              </div>
             </div>
 
-            <div className="divide-y divide-white/10 border-y border-white/10">
+            <div className="space-y-3.5">
               {protocolSteps.map((step) => (
-                <div key={step.index} className="grid gap-4 py-6 sm:grid-cols-[4rem_1fr] sm:items-start">
-                  <span className="font-mono-tech text-2xl font-semibold text-amber-300/90">
+                <div key={step.index} className="ios-tile ios-glass-interactive flex items-start gap-5 rounded-[24px] p-5 sm:p-6">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500/20 to-amber-400/20 border border-white/40 dark:border-white/15 font-mono-tech text-sm font-semibold text-amber-800 dark:text-amber-300">
                     {step.index}
                   </span>
                   <div>
-                    <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-white">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-300/80">
-                      {step.text}
-                    </p>
+                    <h3 className="text-base font-semibold text-slate-950 dark:text-white">{step.title}</h3>
+                    <p className="mt-1.5 text-sm leading-6 text-slate-600 dark:text-slate-300">{step.text}</p>
                   </div>
                 </div>
               ))}
@@ -223,21 +268,21 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Interactive Blood Compatibility Console */}
-        <section className="ui-card atelier-frame rounded-md border px-6 py-12 sm:px-12 sm:py-16">
+        {/* Interactive Blood Compatibility Matrix (iOS 26 Segmented Glass Control) */}
+        <section className="ios-glass rounded-[36px] px-6 py-12 sm:px-12 sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-700 dark:text-amber-300">
-              02 // Compatibility Matrix
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-slate-50 sm:text-4xl">
+            <span className="ios-tile inline-flex rounded-full px-3.5 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              Compatibility Matrix
+            </span>
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
               Verify Who Your Blood Group Saves
             </h2>
-            <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-400">
-              Select a blood group below to inspect live emergency red-cell compatibility.
+            <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-300">
+              Select a blood group to preview emergency red-cell compatibility.
             </p>
 
-            {/* Precision Selector Keys */}
-            <div className="mt-8 grid grid-cols-4 gap-2 sm:grid-cols-8">
+            {/* iOS 26 Glass Segmented Control */}
+            <div className="mt-8 grid grid-cols-4 gap-1.5 rounded-[22px] border border-slate-200/70 bg-black/[0.04] p-1.5 backdrop-blur-xl sm:grid-cols-8 sm:rounded-full dark:border-white/12 dark:bg-white/[0.05]">
               {Object.keys(COMPATIBILITY_DATA).map((grp) => {
                 const active = selectedGroup === grp;
                 return (
@@ -245,10 +290,10 @@ export default function HomePage() {
                     key={grp}
                     type="button"
                     onClick={() => setSelectedGroup(grp)}
-                    className={`h-12 rounded-sm font-mono-tech text-sm font-semibold tracking-wide transition-all active:scale-[0.98] ${
+                    className={`h-11 rounded-full font-mono-tech text-sm font-semibold transition-all active:scale-95 ${
                       active
-                        ? 'luxury-btn-primary text-white'
-                        : 'border border-slate-300/80 bg-white/60 text-slate-800 hover:border-amber-600/60 hover:text-amber-800 dark:border-white/15 dark:bg-white/[0.03] dark:text-slate-200 dark:hover:border-amber-300/60 dark:hover:text-amber-200'
+                        ? 'luxury-btn-primary text-white shadow-lg'
+                        : 'text-slate-700 hover:bg-black/[0.05] dark:text-slate-300 dark:hover:bg-white/10'
                     }`}
                   >
                     {grp}
@@ -257,33 +302,29 @@ export default function HomePage() {
               })}
             </div>
 
-            {/* Readout Plate */}
-            <div className="mt-8 rounded-sm border border-amber-600/25 bg-slate-100/75 p-6 text-left sm:p-8 dark:border-amber-300/20 dark:bg-[#08090c]">
-              <div className="flex flex-col justify-between gap-4 border-b border-slate-300/60 pb-5 sm:flex-row sm:items-center dark:border-white/10">
+            {/* Concentric Glass Readout Tile */}
+            <div className="ios-tile mt-7 rounded-[26px] p-6 text-left sm:p-8">
+              <div className="flex flex-col justify-between gap-4 border-b border-slate-200/70 pb-5 sm:flex-row sm:items-center dark:border-white/10">
                 <div>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500 dark:text-slate-400">
-                    Selected Profile
-                  </span>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Selected Blood Group</span>
                   <p className="mt-1 font-mono-tech text-4xl font-semibold text-slate-950 dark:text-white">
                     {selectedGroup}
                   </p>
                 </div>
                 {compInfo.isUniversal && (
-                  <span className="inline-flex self-start items-center gap-2 rounded-sm border border-amber-600/40 bg-amber-500/12 px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-800 dark:border-amber-300/40 dark:bg-amber-300/10 dark:text-amber-300">
-                    <Award className="h-3.5 w-3.5" /> Universal Emergency Donor
+                  <span className="inline-flex self-start items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-800 dark:border-amber-300/40 dark:text-amber-200">
+                    <Award className="h-4 w-4" /> Universal Emergency Donor
                   </span>
                 )}
               </div>
 
               <div className="mt-5">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500 dark:text-slate-400">
-                  Compatible Recipient Groups
-                </span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Compatible Recipients</span>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {compInfo.canGiveTo.map((target) => (
                     <span
                       key={target}
-                      className="rounded-sm border border-rose-600/30 bg-white px-3.5 py-1.5 font-mono-tech text-xs font-semibold text-rose-700 dark:border-rose-400/30 dark:bg-rose-500/10 dark:text-rose-300"
+                      className="rounded-full border border-rose-500/30 bg-rose-500/10 px-4 py-1.5 font-mono-tech text-xs font-semibold text-rose-700 dark:border-rose-400/30 dark:bg-rose-500/16 dark:text-rose-200"
                     >
                       {target}
                     </span>
@@ -298,23 +339,24 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Community Hall of Fame Monolith */}
-        <section className="relative overflow-hidden rounded-md border border-amber-600/30 bg-gradient-to-br from-amber-50 via-slate-50 to-rose-50/60 px-6 py-14 text-center sm:px-12 sm:py-16 dark:border-amber-300/25 dark:from-[#12100b] dark:via-[#0a0b0e] dark:to-[#17090b]">
-          <div className="mx-auto max-w-2xl space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-sm border border-amber-600/35 bg-amber-500/10 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-800 dark:border-amber-300/30 dark:bg-amber-300/10 dark:text-amber-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
+        {/* Hall of Fame Liquid Glass Banner */}
+        <section className="ios-glass relative overflow-hidden rounded-[36px] px-6 py-14 text-center sm:px-12 sm:py-16">
+          <div className="pointer-events-none absolute left-1/2 top-0 h-56 w-96 -translate-x-1/2 rounded-full bg-amber-400/20 blur-3xl" />
+          <div className="relative mx-auto max-w-2xl space-y-5">
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/14 px-4 py-1.5 text-xs font-semibold text-amber-800 dark:border-amber-300/30 dark:text-amber-200">
+              <ShieldCheck className="h-4 w-4" />
               <span>Coastal Karnataka Hall of Fame</span>
-            </div>
+            </span>
             <h2 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
               Honoring Verified Life Savers
             </h2>
             <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">
-              Every answered dispatch and completed hospital donation earns verified recognition badges and custom shareable hero credentials.
+              Every answered dispatch and completed hospital donation earns verified recognition badges and custom shareable Liquid Glass hero cards.
             </p>
             <div className="pt-2">
               <Link
                 to="/hero-wall"
-                className="luxury-btn-gold luxury-btn-sheen inline-flex items-center gap-2.5 rounded-sm px-7 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em]"
+                className="luxury-btn-gold luxury-btn-sheen inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold"
               >
                 <span>View Hero Leaderboard</span>
                 <ArrowRight className="h-4 w-4" />
@@ -323,57 +365,54 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Meet the Founders — Pratheek S Shetty FIRST (01) */}
-        <section id="meet-the-team" className="founders-teaser atelier-frame relative isolate overflow-hidden rounded-md px-6 py-14 text-center sm:px-12 sm:py-18">
+        {/* Meet the Team — Pratheek S Shetty FIRST (01 · Founder) */}
+        <section id="meet-the-team" className="founders-teaser relative isolate overflow-hidden rounded-[36px] px-6 py-14 text-center sm:px-12 sm:py-16">
           <div className="relative">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-amber-700 dark:text-amber-300">
-              03 // Leadership & Founding Team
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl">
+            <span className="ios-tile inline-flex rounded-full px-3.5 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              Leadership & Founding Team
+            </span>
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-5xl">
               The People Behind RaktaRun
             </h2>
-            <div className="heritage-rule mx-auto mt-5 max-w-xs" />
-            <p className="mx-auto mt-5 max-w-lg text-sm leading-7 text-slate-600 dark:text-slate-300">
-              Architecting a faster, more resilient emergency blood donor network for coastal Karnataka.
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600 dark:text-slate-300">
+              Building a faster, more resilient emergency blood donor network for coastal Karnataka.
             </p>
 
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {teamMembers.map((person, index) => (
                 <article
                   key={person.name}
-                  className={`team-card group relative overflow-hidden rounded-sm border text-left transition-all duration-500 hover:-translate-y-1.5 ${
-                    person.isFounder
-                      ? 'border-amber-600/55 bg-white shadow-xl shadow-amber-900/10 dark:border-amber-300/50 dark:bg-[#0d0e12] dark:shadow-2xl dark:shadow-black/80'
-                      : 'border-slate-300/80 bg-white/90 shadow-lg shadow-slate-900/5 dark:border-white/12 dark:bg-[#0b0c0f]'
+                  className={`team-card ios-tile ios-glass-interactive group overflow-hidden rounded-[28px] p-2 text-left ${
+                    person.isFounder ? 'ring-1 ring-amber-400/60 dark:ring-amber-300/50' : ''
                   }`}
                 >
-                  <div className="relative aspect-[4/5] overflow-hidden bg-slate-950">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-[22px] bg-slate-950">
                     <img
                       src={person.image}
                       alt={person.name}
                       loading="lazy"
                       className={`team-photo ${person.cropClass || ''} h-full w-full object-cover object-top transition duration-700`}
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                     <span
-                      className={`absolute left-3 top-3 rounded-sm px-2.5 py-1 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.18em] backdrop-blur-md ${
+                      className={`absolute left-3 top-3 rounded-full px-3 py-1 font-mono-tech text-[11px] font-semibold backdrop-blur-xl ${
                         person.isFounder
-                          ? 'border border-amber-300/70 bg-amber-300/90 text-slate-950'
-                          : 'border border-white/25 bg-black/65 text-slate-100'
+                          ? 'border border-amber-200/80 bg-amber-300/90 text-slate-950 shadow-lg'
+                          : 'border border-white/30 bg-black/50 text-white'
                       }`}
                     >
                       0{index + 1}{person.isFounder ? ' · Founder' : ''}
                     </span>
                   </div>
-                  <div className="border-t border-slate-200/80 p-5 dark:border-white/10">
+                  <div className="px-3 py-4">
                     <h3 className="text-base font-semibold tracking-tight text-slate-950 dark:text-white">
                       {person.name}
                     </h3>
                     <p
-                      className={`mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] ${
+                      className={`mt-0.5 text-xs font-semibold ${
                         person.isFounder
                           ? 'text-amber-700 dark:text-amber-300'
-                          : 'text-rose-700 dark:text-rose-400'
+                          : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
                       {person.role}
@@ -385,7 +424,7 @@ export default function HomePage() {
 
             <Link
               to="/about"
-              className="founders-glass-button mt-10 inline-flex items-center gap-2.5 rounded-sm px-7 py-4 text-[11px] font-semibold uppercase tracking-[0.2em]"
+              className="founders-glass-button mt-10 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold"
             >
               <Users className="h-4 w-4 text-amber-700 dark:text-amber-300" />
               <span>Discover Our Story</span>
@@ -394,23 +433,22 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Minimal Atelier Footer */}
-        <footer className="space-y-6 pt-4 text-xs text-slate-600 dark:text-slate-400">
-          <div className="heritage-rule opacity-70" />
-          <div className="flex flex-col items-center justify-between gap-6 py-4 sm:flex-row">
-            <div className="flex items-center gap-4">
+        {/* Floating Liquid Glass Footer */}
+        <footer className="ios-glass rounded-[28px] px-6 py-5 text-xs text-slate-600 dark:text-slate-300">
+          <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
+            <div className="flex items-center gap-3.5">
               <RaktaRunLogo size="sm" />
-              <p className="max-w-52 text-[10px] font-semibold uppercase tracking-[0.18em] leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="max-w-52 text-xs font-medium leading-snug text-slate-700 dark:text-slate-200">
                 {BRAND_TAGLINE}
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-6 text-[10px] font-semibold uppercase tracking-[0.2em]">
+            <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium">
               <Link to="/about" className="hover:text-amber-700 dark:hover:text-amber-300 transition">Heritage</Link>
               <Link to="/hero-wall" className="hover:text-amber-700 dark:hover:text-amber-300 transition">Heroes Wall</Link>
               <Link to="/register/hospital" className="hover:text-amber-700 dark:hover:text-amber-300 transition">Hospitals</Link>
               <Link to="/login" className="hover:text-amber-700 dark:hover:text-amber-300 transition">Sign In</Link>
             </div>
-            <p className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-slate-500 dark:text-slate-500">
+            <p className="font-mono-tech text-[11px] text-slate-500 dark:text-slate-400">
               © 2026 RaktaRun
             </p>
           </div>
