@@ -382,7 +382,7 @@ export const AdminDashboardPage: React.FC = () => {
             {users.map((u) => (
               <article key={u.uid} className="min-w-0 space-y-1.5 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 items-start justify-between gap-3">
-                  <p className="min-w-0 break-words text-sm font-semibold text-slate-900 dark:text-white">{u.name}</p>
+                  <p className="min-w-0 break-words text-sm font-semibold text-slate-900 dark:text-white">{u.role === 'admin' ? 'Admin' : u.name}</p>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                     u.role === 'admin' ? 'bg-rose-500/10 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' :
                     u.role === 'hospital' ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' :
@@ -412,7 +412,7 @@ export const AdminDashboardPage: React.FC = () => {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                 {users.map((u) => (
                   <tr key={u.uid} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
-                    <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-white">{u.name}</td>
+                    <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-white">{u.role === 'admin' ? 'Admin' : u.name}</td>
                     <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300 font-mono">{u.email}</td>
                     <td className="py-2.5 px-3">
                       <span className={`inline-block px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${

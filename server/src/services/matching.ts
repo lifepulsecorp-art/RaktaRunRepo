@@ -30,18 +30,25 @@ export function findCandidates(request: BloodRequest, donors: Donor[], excludedI
   const now = Date.now();
   return donors.flatMap((donor) => {
     if (excludedIds.has(donor.id) || donor.eligibilityStatus !== 'eligible') return [];
+    if (donor.doNotSendRequests) return [];
     if (
       donor.availabilityStatus === 'unavailable' ||
       ((donor.availabilityStatus === 'emergency_only' || donor.notificationPreferences?.criticalOnly) && request.urgency !== 'critical')
     ) return [];
-    if (!groups.includes(donor.bloodGroup) || !donor.bloodComponentEligibility.includes(request.component)) return [];
-    const certificateExpiry = Date.parse(donor.verification?.expiryDate || '');
-    if (!Number.isFinite(certificateExpiry) || certificateExpiry <= now) return [];
+    if (donor.bloodGroup === 'unknown' || !groups.includes(donor.bloodGroup) || !donor.bloodComponentEligibility.includes(request.component)) return [];
+    if (donor.bloodGroupStatus === 'self_reported') return [];
+    if (donor.verification?.expiryDate) {
+      const certificateExpiry = Date.parse(donor.verification.expiryDate);
+      if (!Number.isFinite(certificateExpiry) || certificateExpiry <= now) return [];
+    } else if (donor.medicalScreening?.status !== 'cleared') {
+      return [];
+    }
     if (donor.deferralUntil && Date.parse(donor.deferralUntil) > now) return [];
     const donorInterval = (request.component === 'whole_blood' || request.component === 'RBC')
       ? (donor.gender === 'female' ? 120 : donor.gender === 'male' ? 90 : donor.donationIntervalDays || 90)
       : minDays;
     if (donor.lastDonationDate && (now - Date.parse(donor.lastDonationDate)) / 86400000 < donorInterval) return [];
+    if (!donor.coordinates || typeof donor.coordinates.latitude !== 'number' || typeof donor.coordinates.longitude !== 'number') return [];
     const distance = distanceKm(request.hospitalLocation, donor.coordinates);
     if (!Number.isFinite(distance) || distance > Math.min(request.radiusKm, donor.preferredRadius || request.radiusKm)) return [];
     return [{ donor, distance: Math.round(distance * 10) / 10, score: scoreDonor(donor, distance, true) }];

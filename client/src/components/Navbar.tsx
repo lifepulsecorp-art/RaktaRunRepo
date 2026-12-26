@@ -138,14 +138,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center gap-2">
               <div className="hidden sm:flex flex-col text-right pr-1">
                 <span className="text-xs font-semibold text-slate-900 dark:text-white leading-tight">
-                  {roleData?.fullName || roleData?.name || profile?.name || 'Authorized User'}
+                  {role === 'admin'
+                    ? 'Admin'
+                    : roleData?.fullName || roleData?.name || profile?.name || 'Authorized User'}
                 </span>
                 <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
                   {role === 'donor'
-                    ? `Hero · ${roleData?.bloodGroup || 'Donor'}`
+                    ? `Hero · ${roleData?.bloodGroup && roleData.bloodGroup !== 'unknown' ? roleData.bloodGroup : 'Donor'}`
                     : role === 'hospital'
                     ? 'Blood Bank Officer'
-                    : 'System Admin'}
+                    : 'Admin'}
                 </span>
               </div>
 
@@ -241,9 +243,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             <>
               <div className="px-4 py-2 border-b border-slate-200/70 dark:border-white/10">
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  {roleData?.fullName || roleData?.name || profile?.name}
+                  {role === 'admin'
+                    ? 'Admin'
+                    : roleData?.fullName || roleData?.name || profile?.name}
                 </p>
-                <p className="text-xs font-medium text-amber-700 dark:text-amber-300 capitalize">{role}</p>
+                {role !== 'admin' && (
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-300 capitalize">{role}</p>
+                )}
               </div>
               <Link
                 to={getDashboardLink()}

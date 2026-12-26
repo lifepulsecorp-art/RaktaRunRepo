@@ -56,10 +56,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
+    let active = true;
     const initAuth = async () => {
       const localToken = localStorage.getItem('lifepulse_token');
       if (localToken) {
-        await fetchProfile();
+        const profileTask = fetchProfile();
+        await Promise.race([
+          profileTask,
+          new Promise<void>((resolve) => window.setTimeout(resolve, 2000)),
+        ]);
       } else {
         // Fallback check on Firebase Auth listener if active
         try {
@@ -75,17 +80,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // Local mode
         }
       }
-      setLoading(false);
+      if (active) setLoading(false);
     };
 
     initAuth();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const login = async (email: string, pass: string): Promise<UserProfile | null> => {
-    setLoading(true);
+  const login = async (identifier: string, pass: string): Promise<UserProfile | null> => {
     try {
-      // 1. Authenticate against local Express API
-      const res = await api.post('/auth/login', { email, password: pass });
+      const trimmed = identifier.trim();
+      // Authenticate against Express API using mobile number or email
+      const res = await api.post('/auth/login', {
+        identifier: trimmed,
+        email: trimmed,
+        password: pass,
+      });
       const { token, user, profile: roleProfile } = res.data;
 
       // Save local JWT
@@ -95,13 +107,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       setProfile(user);
       setRoleData(roleProfile);
-      setFirebaseUser({ uid: user.uid, email: user.email } as any);
+      setFirebaseUser({ uid: user.uid, email: user.email || '' } as any);
       return user;
     } catch (err: any) {
       const errorMsg = err.response?.data?.error || err.message || 'Login failed';
       throw new Error(errorMsg);
-    } finally {
-      setLoading(false);
     }
   };
 

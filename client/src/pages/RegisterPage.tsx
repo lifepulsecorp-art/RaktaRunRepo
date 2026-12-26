@@ -62,28 +62,28 @@ export default function RegisterPage() {
                     <div className="flex h-13 w-13 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/15 text-rose-600 dark:text-rose-300 transition-transform group-hover:scale-105">
                       <HeartPulse className="h-6 w-6" />
                     </div>
-                    <Badge variant="destructive">Screened Donors</Badge>
+                    <Badge variant="destructive">Quick Sign-Up</Badge>
                   </div>
 
                   <h2 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-300 transition-colors">
                     Register as Donor
                   </h2>
                   <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 mb-6 leading-relaxed">
-                    Medically screened by a hospital or blood bank with a valid donor certificate.
+                    Simple registration using your mobile number. Email and certificate uploads are optional.
                   </p>
 
                   <ul className="text-sm text-slate-700 dark:text-slate-200 space-y-2.5 mb-6">
                     <li className="flex items-center gap-2.5">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span>Upload your hospital-issued certificate</span>
+                      <span>Sign up with just basic details & mobile number</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span>Set your locality & travel radius</span>
+                      <span>Certificate upload & GPS location are optional</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span>Receive real-time emergency dispatch alerts</span>
+                      <span>Medical screening is done by hospitals before donation</span>
                     </li>
                   </ul>
                 </div>

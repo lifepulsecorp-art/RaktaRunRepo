@@ -84,15 +84,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ? 'Responder Division'
                   : role === 'hospital'
                   ? 'Hospital Command'
-                  : 'System Directorate'}
+                  : 'Admin Panel'}
               </span>
               <p className="mt-1 truncate text-sm font-semibold text-slate-950 dark:text-slate-50">
-                {roleData?.fullName || roleData?.name || 'Verified Session'}
+                {role === 'admin'
+                  ? 'Admin'
+                  : roleData?.fullName || roleData?.name || 'Verified Session'}
               </p>
-              {role === 'donor' && roleData?.bloodGroup && (
-                <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Group {roleData.bloodGroup} · Verified</span>
+              {role === 'donor' && (
+                <div className={`mt-2 flex items-center gap-1.5 text-[11px] font-semibold ${
+                  roleData?.eligibilityStatus === 'eligible'
+                    ? 'text-emerald-700 dark:text-emerald-300'
+                    : 'text-amber-700 dark:text-amber-300'
+                }`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${
+                    roleData?.eligibilityStatus === 'eligible' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                  }`} />
+                  <span>
+                    {roleData?.bloodGroup && roleData.bloodGroup !== 'unknown'
+                      ? `Group ${roleData.bloodGroup}`
+                      : 'Group Pending'}
+                    {' · '}
+                    {roleData?.bloodGroupStatus === 'verified' ? 'Confirmed' : 'Screening Pending'}
+                  </span>
                 </div>
               )}
             </div>

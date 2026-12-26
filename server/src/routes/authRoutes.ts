@@ -26,7 +26,24 @@ function publicUser(user: User) {
     passwordResetRequestedAt: _passwordResetRequestedAt,
     ...safeUser
   } = user;
+  if (safeUser.role === 'admin') {
+    safeUser.name = 'Admin';
+  }
   return safeUser;
+}
+
+function normalizePhoneDigits(raw: string): string {
+  return raw.replace(/\D/g, '');
+}
+
+function phonesMatch(a?: string, b?: string): boolean {
+  if (!a || !b) return false;
+  const da = normalizePhoneDigits(a);
+  const db = normalizePhoneDigits(b);
+  if (!da || !db) return false;
+  if (da === db) return true;
+  if (da.length >= 10 && db.length >= 10 && da.slice(-10) === db.slice(-10)) return true;
+  return false;
 }
 
 function passwordResetUrl(token: string): string {
@@ -85,41 +102,71 @@ async function sendVerificationCode(challenge: EmailVerificationChallenge, code:
   );
 }
 
-// POST /api/auth/login - Issue a session only for email-verified accounts.
+// POST /api/auth/login - Sign in with mobile number or email and password.
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || typeof email !== 'string' || typeof password !== 'string' || !password) {
-    return res.status(400).json({ error: 'Email address and password are required' });
+  const rawIdentifier = typeof req.body?.identifier === 'string' && req.body.identifier.trim()
+    ? req.body.identifier.trim()
+    : typeof req.body?.phone === 'string' && req.body.phone.trim()
+      ? req.body.phone.trim()
+      : typeof req.body?.email === 'string'
+        ? req.body.email.trim()
+        : '';
+  const { password } = req.body;
+  if (!rawIdentifier || typeof password !== 'string' || !password) {
+    return res.status(400).json({ error: 'Mobile number or email and password are required.' });
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  if (await isEmailBlocked(normalizedEmail)) {
-    return res.status(403).json({ error: 'This email address is not permitted to create a RaktaRun account.' });
-  }
-  const user = (await find<User>('users', (u) => u.email.toLowerCase() === normalizedEmail));
+  const isEmailLogin = rawIdentifier.includes('@');
+  let user: User | undefined;
 
-  if (!user) {
-    const pendingVerification = (await find<EmailVerificationChallenge>('emailVerifications', (challenge) => challenge.email === normalizedEmail));
-    if (pendingVerification) return res.status(403).json({ error: 'Verify your email with the 6-digit code before signing in.' });
-    return res.status(401).json({ error: 'Account not found. Register first.' });
+  if (isEmailLogin) {
+    const normalizedEmail = rawIdentifier.toLowerCase();
+    if (await isEmailBlocked(normalizedEmail)) {
+      return res.status(403).json({ error: 'This email address is not permitted to create a RaktaRun account.' });
+    }
+    user = await find<User>('users', (u) => Boolean(u.email) && u.email.toLowerCase() === normalizedEmail);
+    if (!user) {
+      const pendingVerification = await find<EmailVerificationChallenge>('emailVerifications', (challenge) => challenge.email === normalizedEmail);
+      if (pendingVerification) return res.status(403).json({ error: 'Verify your email with the 6-digit code before signing in.' });
+      return res.status(401).json({ error: 'Account not found. Register first.' });
+    }
+    if (user.emailVerified === false) {
+      return res.status(403).json({ error: 'Verify your email with the 6-digit code before signing in.' });
+    }
+  } else {
+    const digits = normalizePhoneDigits(rawIdentifier);
+    if (digits.length < 7) {
+      return res.status(400).json({ error: 'Enter a valid mobile number or email address.' });
+    }
+    user = await find<User>('users', (u) => phonesMatch(u.phone, rawIdentifier));
+    if (!user) {
+      const matchedDonor = await find<Donor>('donors', (d) => phonesMatch(d.phone, rawIdentifier));
+      if (matchedDonor) {
+        user = await find<User>('users', (u) => u.uid === matchedDonor.uid);
+      }
+    }
+    if (!user) {
+      return res.status(401).json({ error: 'Account not found for this mobile number. Register first.' });
+    }
+    if (user.email && await isEmailBlocked(user.email)) {
+      return res.status(403).json({ error: 'This account is not permitted to access RaktaRun.' });
+    }
   }
-  if (user.emailVerified === false) {
-    return res.status(403).json({ error: 'Verify your email with the 6-digit code before signing in.' });
-  }
+
   if (user.role === 'admin' && !user.passwordHash) {
     return res.status(401).json({ error: 'Admin password is not configured. Contact the system operator.' });
   }
   if (user.passwordHash && !(await bcrypt.compare(password, user.passwordHash))) {
-    return res.status(401).json({ error: 'Email or password is incorrect.' });
+    return res.status(401).json({ error: isEmailLogin ? 'Email or password is incorrect.' : 'Mobile number or password is incorrect.' });
   }
 
   const token = issueToken(user);
   let roleData: any = null;
   if (user.role === 'donor') {
-    roleData = (await find<Donor>('donors', (d) => d.uid === user.uid || d.id === user.donorId)) || null;
+    roleData = (await find<Donor>('donors', (d) => d.uid === user!.uid || d.id === user!.donorId)) || null;
   } else if (user.role === 'hospital') {
-    roleData = (user.hospitalId ? await find<Hospital>('hospitals', (h) => h.id === user.hospitalId) : undefined)
-      || (await find<Hospital>('hospitals', (h) => h.uid === user.uid))
+    roleData = (user.hospitalId ? await find<Hospital>('hospitals', (h) => h.id === user!.hospitalId) : undefined)
+      || (await find<Hospital>('hospitals', (h) => h.uid === user!.uid))
       || null;
   }
 
@@ -234,23 +281,83 @@ router.post('/register', async (req, res) => {
     return res.status(200).json({ message: 'User profile updated', token, user: publicUser(updatedUser) });
   }
 
-  const { email, password, role, displayName, name } = req.body;
-  if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-    return res.status(400).json({ error: 'Enter a valid email address.' });
+  const { email, phone, password, role, displayName, name } = req.body;
+  const rawEmail = typeof email === 'string' ? email.trim() : '';
+  const rawPhone = typeof phone === 'string' ? phone.trim() : '';
+
+  if (!['donor', 'hospital'].includes(role)) {
+    return res.status(400).json({ error: 'Choose donor or hospital registration.' });
   }
   const passwordError = typeof password === 'string'
     ? getPasswordPolicyError(password)
     : 'Enter a password.';
   if (passwordError) return res.status(400).json({ error: passwordError });
-  if (!['donor', 'hospital'].includes(role)) {
-    return res.status(400).json({ error: 'Choose donor or hospital registration.' });
+
+  // Donors can register minimally with mobile number + password (email is optional).
+  if (role === 'donor') {
+    const phoneDigits = normalizePhoneDigits(rawPhone);
+    if (phoneDigits.length < 7) {
+      return res.status(400).json({ error: 'Enter a valid mobile number.' });
+    }
+    if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return res.status(400).json({ error: 'Enter a valid email address or leave email blank.' });
+    }
+    const normalizedEmail = rawEmail.toLowerCase();
+    if (normalizedEmail && await isEmailBlocked(normalizedEmail)) {
+      return res.status(403).json({ error: 'This email address is not permitted to create a RaktaRun account.' });
+    }
+    const existingPhoneUser = await find<User>('users', (u) => phonesMatch(u.phone, rawPhone));
+    const existingPhoneDonor = !existingPhoneUser
+      ? await find<Donor>('donors', (d) => phonesMatch(d.phone, rawPhone))
+      : undefined;
+    if (existingPhoneUser || existingPhoneDonor) {
+      return res.status(409).json({ error: 'An account already exists for this mobile number. Sign in instead.' });
+    }
+    if (normalizedEmail && (await find<User>('users', (user) => Boolean(user.email) && user.email.toLowerCase() === normalizedEmail))) {
+      return res.status(409).json({ error: 'An account already exists for this email. Sign in instead.' });
+    }
+
+    const timestamp = new Date().toISOString();
+    const user: User = {
+      uid: `user_${uuidv4().slice(0, 8)}`,
+      email: normalizedEmail,
+      phone: rawPhone,
+      role: 'donor',
+      name: String(displayName || name || rawPhone).trim().slice(0, 100),
+      emailVerified: true,
+      passwordHash: await bcrypt.hash(password, 10),
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    try {
+      await insert<User>('users', user);
+    } catch (error) {
+      if (normalizedEmail) {
+        const existingAccount = await find<User>('users', (entry) => Boolean(entry.email) && entry.email.trim().toLowerCase() === normalizedEmail);
+        if (existingAccount) {
+          return res.status(409).json({ error: 'An account already exists for this email. Sign in instead.' });
+        }
+      }
+      throw error;
+    }
+    const token = issueToken(user);
+    return res.status(201).json({
+      message: 'Donor account created.',
+      verificationRequired: false,
+      token,
+      user: publicUser(user),
+    });
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
+  if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+
+  const normalizedEmail = rawEmail.toLowerCase();
   if (await isEmailBlocked(normalizedEmail)) {
     return res.status(403).json({ error: 'This email address is not permitted to create a RaktaRun account.' });
   }
-  if ((await find<User>('users', (user) => user.email.toLowerCase() === normalizedEmail))) {
+  if ((await find<User>('users', (user) => Boolean(user.email) && user.email.toLowerCase() === normalizedEmail))) {
     return res.status(409).json({ error: 'An account already exists for this email. Sign in instead.' });
   }
 

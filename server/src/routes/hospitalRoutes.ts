@@ -233,6 +233,109 @@ router.put('/:id/verify', authenticate, authorizeRoles('admin'), async (req: Aut
   res.json({ message: 'Hospital verification updated', hospital: updated });
 });
 
+// PUT /api/hospitals/:id/donors/:donorId/screening - Update donor eligibility after medical screening
+router.put('/:id/donors/:donorId/screening', authenticate, authorizeRoles('hospital', 'admin'), async (req: AuthenticatedRequest, res) => {
+  const hospital = (await find<Hospital>('hospitals', (h) => h.id === req.params.id));
+  if (!hospital) return res.status(404).json({ error: 'Hospital not found' });
+  if (req.user!.role !== 'admin' && hospital.uid !== req.user!.uid && req.user!.hospitalId !== hospital.id) {
+    return res.status(403).json({ error: 'Forbidden: cannot update screening for this hospital' });
+  }
+  if (req.user!.role === 'hospital' && hospital.verificationStatus !== 'verified') {
+    return res.status(403).json({ error: 'Hospital accreditation must be verified before updating donor screening' });
+  }
+
+  const donor = (await find<Donor>('donors', (d) => d.id === req.params.donorId));
+  if (!donor) return res.status(404).json({ error: 'Donor not found' });
+
+  const {
+    eligibilityStatus,
+    bloodGroup,
+    hemoglobinLevel,
+    weight,
+    deferralReason,
+    deferralUntil,
+    notes,
+    screenedBy,
+  } = req.body || {};
+
+  if (!['pending', 'eligible', 'temporary_deferral', 'permanent_deferral'].includes(eligibilityStatus)) {
+    return res.status(400).json({ error: 'Choose a valid screening eligibility status.' });
+  }
+
+  const validGroups: BloodGroup[] = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
+  const confirmedGroup = typeof bloodGroup === 'string' && validGroups.includes(bloodGroup as BloodGroup)
+    ? (bloodGroup as BloodGroup)
+    : undefined;
+  const parsedHb = hemoglobinLevel != null && hemoglobinLevel !== '' ? Number(hemoglobinLevel) : undefined;
+  const parsedWeight = weight != null && weight !== '' ? Number(weight) : undefined;
+  const screenedAt = new Date().toISOString();
+  const officerName = typeof screenedBy === 'string' && screenedBy.trim()
+    ? screenedBy.trim().slice(0, 100)
+    : (hospital.bloodBankContact?.name || req.user!.name || 'Medical Officer');
+
+  const screeningStatus = eligibilityStatus === 'eligible'
+    ? 'cleared'
+    : eligibilityStatus === 'temporary_deferral'
+      ? 'temporarily_deferred'
+      : eligibilityStatus === 'permanent_deferral'
+        ? 'permanently_deferred'
+        : 'not_screened';
+
+  const patch: Partial<Donor> = {
+    eligibilityStatus,
+    deferralReason: eligibilityStatus === 'eligible' ? null : (deferralReason || null),
+    deferralUntil: eligibilityStatus === 'temporary_deferral' ? (deferralUntil || null) : null,
+    ...(confirmedGroup ? {
+      bloodGroup: confirmedGroup,
+      bloodGroupStatus: 'verified' as const,
+      rhType: confirmedGroup.endsWith('-') ? 'negative' as const : 'positive' as const,
+    } : {}),
+    ...(parsedHb != null && Number.isFinite(parsedHb) ? { hemoglobinLevel: parsedHb } : {}),
+    ...(parsedWeight != null && Number.isFinite(parsedWeight) ? { weight: parsedWeight } : {}),
+    medicalScreening: {
+      status: screeningStatus,
+      hemoglobinLevel: parsedHb != null && Number.isFinite(parsedHb) ? parsedHb : donor.hemoglobinLevel ?? null,
+      weight: parsedWeight != null && Number.isFinite(parsedWeight) ? parsedWeight : donor.weight ?? null,
+      ...(confirmedGroup ? { bloodGroupConfirmed: confirmedGroup } : {}),
+      notes: typeof notes === 'string' ? notes.trim().slice(0, 500) : undefined,
+      screenedAt,
+      screenedBy: officerName,
+      hospitalId: hospital.id,
+      hospitalName: hospital.name,
+      deferralUntil: eligibilityStatus === 'temporary_deferral' ? (deferralUntil || null) : null,
+    },
+    verification: {
+      ...donor.verification,
+      hospitalId: hospital.id,
+      hospitalName: hospital.name,
+      verifiedBy: officerName,
+      verifiedAt: screenedAt,
+      ...(eligibilityStatus === 'eligible' ? {
+        expiryDate: new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString(),
+      } : {}),
+    },
+  };
+
+  const updated = (await update<Donor>('donors', donor.id, patch));
+  if (eligibilityStatus !== 'eligible') {
+    for (const match of await filter<Match>('matches', (m) => m.donorId === donor.id && ['pending_alert', 'alerted'].includes(m.status))) {
+      await update<Match>('matches', match.id, { status: 'expired' });
+    }
+  }
+
+  await audit(req, 'donor.medical_screening_updated', 'donor', donor.id, {
+    hospitalId: hospital.id,
+    eligibilityStatus,
+    bloodGroupConfirmed: confirmedGroup || null,
+    hemoglobinLevel: parsedHb ?? null,
+  });
+
+  res.json({
+    message: 'Donor medical screening updated.',
+    donor: updated,
+  });
+});
+
 // GET /api/hospitals/:id/requests - List requests for this hospital
 router.get('/:id/requests', authenticate, async (req: AuthenticatedRequest, res) => {
   const hospital = (await find<Hospital>('hospitals', (h) => h.id === req.params.id));

@@ -56,8 +56,8 @@ async function expireStaleDonorAlerts(donor: Donor) {
   const pendingMatches = (await filter<Match>('matches', (match) => match.donorId === donor.id && ['pending_alert', 'alerted'].includes(match.status)));
   for (const match of pendingMatches) {
     const request = (await find<BloodRequest>('bloodRequests', (entry) => entry.id === match.requestId));
-    const distance = request ? distanceKm(request.hospitalLocation, donor.coordinates) : Number.POSITIVE_INFINITY;
-    const outsideRadius = !request || distance > Math.min(request.radiusKm, donor.preferredRadius || request.radiusKm);
+    const distance = request && donor.coordinates ? distanceKm(request.hospitalLocation, donor.coordinates) : Number.POSITIVE_INFINITY;
+    const outsideRadius = !request || !donor.coordinates || distance > Math.min(request.radiusKm, donor.preferredRadius || request.radiusKm);
     const intervalDays = donor.gender === 'female' ? 120 : donor.gender === 'male' ? 90 : donor.donationIntervalDays || 90;
     const insideDonationDeferral = Boolean(donor.lastDonationDate)
       && (Date.now() - Date.parse(donor.lastDonationDate || '')) / 86400000 < intervalDays;
@@ -135,17 +135,18 @@ router.post('/', authenticate, async (req: AuthenticatedRequest, res) => {
     preferredRadius,
   } = req.body;
 
-  if (!fullName || !phone || !bloodGroup || !certificateId) {
+  if (!fullName || !phone || !bloodGroup) {
     return res.status(400).json({ error: 'Missing mandatory donor registration fields' });
   }
 
   const cleanName = String(fullName).trim();
   const cleanPhone = String(phone).trim();
   const cleanBloodGroup = String(bloodGroup).trim();
+  const isUnknownBlood = cleanBloodGroup === 'unknown';
   const cleanGender = gender === 'male' || gender === 'female' ? gender : undefined;
-  if (gender != null && !cleanGender) return res.status(400).json({ error: 'Choose Male or Female.' });
+  if (gender != null && gender !== '' && !cleanGender) return res.status(400).json({ error: 'Choose Male or Female.' });
   const intervalDays = cleanGender === 'female' ? 120 : cleanGender === 'male' ? 90 : undefined;
-  if (!cleanName || !cleanPhone || !VALID_BLOOD_GROUPS.includes(cleanBloodGroup as BloodGroup)) {
+  if (!cleanName || !cleanPhone || (!isUnknownBlood && !VALID_BLOOD_GROUPS.includes(cleanBloodGroup as BloodGroup))) {
     return res.status(400).json({ error: 'Enter a valid name, phone number, and blood group.' });
   }
 
@@ -156,28 +157,25 @@ router.post('/', authenticate, async (req: AuthenticatedRequest, res) => {
   }
 
   const existingDonor = (await find<Donor>('donors', (donor) => donor.uid === req.user!.uid || donor.id === req.user!.donorId));
-  if (!existingDonor && !coordinates) {
-    return res.status(400).json({ error: 'Capture a valid GPS location before registering.' });
-  }
   const certificateImage = certificateFileBase64
     ? parseCertificateImage(certificateFileName, certificateFileBase64)
     : null;
   if (certificateFileBase64 && !certificateImage) return certificateImageError(res);
-  if (!existingDonor && !certificateImage) return certificateImageError(res);
   const cleanComponents = Array.isArray(bloodComponentEligibility)
     ? bloodComponentEligibility.filter((component: unknown) => ['whole_blood', 'RBC', 'platelets', 'plasma'].includes(String(component)))
     : ['whole_blood'];
-  const numericHemoglobin = Number(hemoglobinLevel);
-  const numericWeight = Number(weight);
+  const numericHemoglobin = hemoglobinLevel != null && hemoglobinLevel !== '' ? Number(hemoglobinLevel) : null;
+  const numericWeight = weight != null && weight !== '' ? Number(weight) : null;
   const numericRadius = Number(preferredRadius);
+  const resolvedCertificateId = String(certificateId || existingDonor?.verification?.certificateId || `PENDING-SCREENING-${new Date().getFullYear()}`).trim();
   const cleanVerification: Donor['verification'] = {
     ...(existingDonor?.verification || {}),
-    hospitalId: hospitalId || existingDonor?.verification?.hospitalId || 'hosp_general',
-    hospitalName: hospitalName || existingDonor?.verification?.hospitalName || 'Verified Medical Centre',
-    certificateId: String(certificateId).trim(),
+    hospitalId: hospitalId || existingDonor?.verification?.hospitalId || 'pending',
+    hospitalName: hospitalName || existingDonor?.verification?.hospitalName || 'Hospital Screening Pending',
+    certificateId: resolvedCertificateId,
     verifiedAt: new Date().toISOString(),
-    verifiedBy: verifiedBy || existingDonor?.verification?.verifiedBy || 'Screening Medical Officer',
-    expiryDate: existingDonor?.verification?.expiryDate || new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString(),
+    verifiedBy: verifiedBy || existingDonor?.verification?.verifiedBy || 'Pending Hospital Screening',
+    expiryDate: existingDonor?.verification?.expiryDate || '',
   };
 
   const donorId = `donor_${uuidv4().substring(0, 8)}`;
@@ -185,7 +183,7 @@ router.post('/', authenticate, async (req: AuthenticatedRequest, res) => {
 
   // Store certificates in the private Supabase bucket and keep only the object path in the donor record.
   if (certificateImage) {
-    savedCertFilename = await storeCertificate(req.user!.uid, String(certificateId).trim(), certificateImage);
+    savedCertFilename = await storeCertificate(req.user!.uid, resolvedCertificateId, certificateImage);
   }
 
   if (savedCertFilename) {
@@ -215,14 +213,15 @@ router.post('/', authenticate, async (req: AuthenticatedRequest, res) => {
       fullName: cleanName,
       phone: cleanPhone,
       bloodGroup: cleanBloodGroup as Donor['bloodGroup'],
+      bloodGroupStatus: isUnknownBlood ? 'unknown' : (existingDonor.bloodGroup === cleanBloodGroup && existingDonor.bloodGroupStatus === 'verified' ? 'verified' : 'self_reported'),
       ...(cleanGender ? { gender: cleanGender, donationIntervalDays: intervalDays } : {}),
-      rhType: rhType || (cleanBloodGroup.endsWith('-') ? 'negative' : 'positive'),
+      rhType: isUnknownBlood ? 'unknown' : (rhType || (cleanBloodGroup.endsWith('-') ? 'negative' : 'positive')),
       bloodComponentEligibility: cleanComponents as Donor['bloodComponentEligibility'],
-      hemoglobinLevel: numericHemoglobin || 14,
-      weight: numericWeight || 65,
+      hemoglobinLevel: Number.isFinite(numericHemoglobin) ? numericHemoglobin : existingDonor.hemoglobinLevel ?? null,
+      weight: Number.isFinite(numericWeight) ? numericWeight : existingDonor.weight ?? null,
       homeLocality: homeLocality || existingDonor.homeLocality,
       preferredRadius: Number.isFinite(numericRadius) ? Math.max(5, Math.min(50, numericRadius)) : existingDonor.preferredRadius,
-      coordinates: coordinates || existingDonor.coordinates,
+      coordinates: coordinates || existingDonor.coordinates || null,
       verification: cleanVerification,
       ...(clinicalDetailsChanged ? { eligibilityStatus: 'pending' as const } : {}),
     }));
@@ -246,21 +245,24 @@ router.post('/', authenticate, async (req: AuthenticatedRequest, res) => {
     uid: req.user!.uid,
     fullName: cleanName,
     phone: cleanPhone,
-    aadhaarVerified: true,
+    email: req.user!.email || undefined,
+    aadhaarVerified: false,
     bloodGroup: cleanBloodGroup as Donor['bloodGroup'],
+    bloodGroupStatus: isUnknownBlood ? 'unknown' : 'self_reported',
     ...(cleanGender ? { gender: cleanGender, donationIntervalDays: intervalDays } : {}),
-    rhType: rhType || 'positive',
+    rhType: isUnknownBlood ? 'unknown' : (rhType || (cleanBloodGroup.endsWith('-') ? 'negative' : 'positive')),
     bloodComponentEligibility: cleanComponents as Donor['bloodComponentEligibility'],
     lastDonationDate: null,
-    hemoglobinLevel: Number(hemoglobinLevel) || 14.0,
-    weight: Number(weight) || 65,
+    hemoglobinLevel: Number.isFinite(numericHemoglobin) ? numericHemoglobin : null,
+    weight: Number.isFinite(numericWeight) ? numericWeight : null,
     eligibilityStatus: 'pending',
+    medicalScreening: { status: 'not_screened' },
     verification: {
       ...cleanVerification,
       certificateFileName: savedCertFilename,
     },
-    homeLocality: homeLocality || 'Udupi/Mangaluru',
-    coordinates: coordinates!,
+    homeLocality: homeLocality || 'Mangaluru',
+    coordinates: coordinates || null,
     locationSharingEnabled: false,
     preferredRadius: Number.isFinite(numericRadius) ? Math.max(5, Math.min(50, numericRadius)) : 15,
     availabilityStatus: 'available',
@@ -283,7 +285,7 @@ router.post('/', authenticate, async (req: AuthenticatedRequest, res) => {
   res.status(201).json(newDonor);
 });
 
-// POST /api/donors/register - Self-service registration from public onboarding
+// POST /api/donors/register - Minimal self-service donor registration (email, GPS & certificate optional)
 router.post('/register', authenticate, async (req: AuthenticatedRequest, res) => {
   if (req.user!.role !== 'donor') {
     return res.status(403).json({ error: 'Only donor accounts can submit donor registration details.' });
@@ -291,11 +293,20 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
   const {
     fullName,
     phone,
+    email,
+    dateOfBirth,
     bloodGroup,
     gender,
+    state,
+    district,
+    city,
     homeLocality,
     pincode,
+    hasDonatedBefore,
     lastDonationDate,
+    preferredLanguage,
+    preferredContactMethod,
+    consentAccepted,
     coordinates,
     certificateFileName,
     certificateFileBase64,
@@ -303,26 +314,35 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
 
   const cleanName = typeof fullName === 'string' ? fullName.trim() : '';
   const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
-  const rawBloodGroup = typeof bloodGroup === 'string' ? bloodGroup.trim() : '';
-  if (!VALID_BLOOD_GROUPS.includes(rawBloodGroup as BloodGroup)) {
-    return res.status(400).json({ error: 'Choose a valid blood group.' });
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : (req.user!.email || '');
+  const rawBloodGroup = typeof bloodGroup === 'string' ? bloodGroup.trim() : 'unknown';
+  const isUnknownBlood = rawBloodGroup === 'unknown' || rawBloodGroup === '';
+  if (!isUnknownBlood && !VALID_BLOOD_GROUPS.includes(rawBloodGroup as BloodGroup)) {
+    return res.status(400).json({ error: 'Choose a valid blood group or select "I don\'t know".' });
   }
-  const cleanBloodGroup = rawBloodGroup as BloodGroup;
-  if (gender !== 'male' && gender !== 'female') {
-    return res.status(400).json({ error: 'Choose Male or Female to set the donation interval.' });
-  }
-  const cleanGender = gender as 'male' | 'female';
-  const intervalDays = cleanGender === 'female' ? 120 : 90;
+  const cleanBloodGroup: BloodGroup | 'unknown' = isUnknownBlood ? 'unknown' : (rawBloodGroup as BloodGroup);
 
-  if (!cleanName || !cleanPhone || !cleanBloodGroup) {
-    return res.status(400).json({ error: 'Full name, phone, and blood group are required.' });
+  const cleanGender: 'male' | 'female' | undefined = gender === 'male' || gender === 'female' ? gender : undefined;
+  if (gender != null && gender !== '' && !cleanGender) {
+    return res.status(400).json({ error: 'Choose Male or Female.' });
+  }
+  const intervalDays: 90 | 120 = cleanGender === 'female' ? 120 : 90;
+
+  if (!cleanName || !cleanPhone) {
+    return res.status(400).json({ error: 'Full name and mobile number are required.' });
   }
   if (typeof pincode !== 'string' || !/^\d{6}$/.test(pincode.trim())) {
     return res.status(400).json({ error: 'PIN Code must contain exactly 6 digits.' });
   }
-  if (!coordinates || typeof coordinates.latitude !== 'number' || typeof coordinates.longitude !== 'number'
-    || coordinates.latitude < -90 || coordinates.latitude > 90 || coordinates.longitude < -180 || coordinates.longitude > 180) {
-    return res.status(400).json({ error: 'Capture a valid home/base GPS location before registering.' });
+  const hasValidCoordinates = Boolean(
+    coordinates
+    && typeof coordinates.latitude === 'number'
+    && typeof coordinates.longitude === 'number'
+    && coordinates.latitude >= -90 && coordinates.latitude <= 90
+    && coordinates.longitude >= -180 && coordinates.longitude <= 180
+  );
+  if (coordinates != null && !hasValidCoordinates) {
+    return res.status(400).json({ error: 'Provide a valid GPS location or register without GPS access.' });
   }
   const donationDate = typeof lastDonationDate === 'string' && lastDonationDate
     ? new Date(`${lastDonationDate.slice(0, 10)}T00:00:00.000Z`)
@@ -330,13 +350,35 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
   if (lastDonationDate && (!donationDate || !Number.isFinite(donationDate.getTime()) || donationDate.getTime() > Date.now())) {
     return res.status(400).json({ error: 'Last donation date must be a valid date in the past.' });
   }
+  const cleanDob = typeof dateOfBirth === 'string' && dateOfBirth ? dateOfBirth.slice(0, 10) : undefined;
+  const cleanHasDonated: 'yes' | 'no' | 'not_sure' | undefined =
+    hasDonatedBefore === 'yes' || hasDonatedBefore === 'no' || hasDonatedBefore === 'not_sure'
+      ? hasDonatedBefore
+      : undefined;
+  const cleanContactMethod: 'whatsapp' | 'phone' | 'sms' | undefined =
+    preferredContactMethod === 'whatsapp' || preferredContactMethod === 'phone' || preferredContactMethod === 'sms'
+      ? preferredContactMethod
+      : undefined;
+  const cleanLanguage = typeof preferredLanguage === 'string' && preferredLanguage.trim()
+    ? preferredLanguage.trim().slice(0, 40)
+    : undefined;
+  const cleanState = typeof state === 'string' && state.trim() ? state.trim().slice(0, 60) : 'Karnataka';
+  const cleanDistrict = typeof district === 'string' && district.trim() ? district.trim().slice(0, 60) : 'Dakshina Kannada';
+  const cleanCity = typeof city === 'string' && city.trim() ? city.trim().slice(0, 60) : 'Mangaluru';
+  const formattedLocality = homeLocality ? `${String(homeLocality).trim()} (${pincode.trim()})`.trim() : `${cleanCity} (${pincode.trim()})`;
+  const normalizedCoords = hasValidCoordinates
+    ? {
+        latitude: Math.round(coordinates.latitude * 100000) / 100000,
+        longitude: Math.round(coordinates.longitude * 100000) / 100000,
+      }
+    : null;
 
   const existingDonor = (await find<Donor>('donors', (d) => d.uid === req.user!.uid));
+  // Certificate upload is optional during minimal registration.
   const certificateImage = certificateFileBase64
     ? parseCertificateImage(certificateFileName, certificateFileBase64)
     : null;
   if (certificateFileBase64 && !certificateImage) return certificateImageError(res);
-  if (!existingDonor && !certificateImage) return certificateImageError(res);
 
   let savedCertFilename: string | undefined = undefined;
   if (certificateImage) {
@@ -357,14 +399,22 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
     const updated = (await update<Donor>('donors', existingDonor.id, {
       fullName: cleanName,
       phone: cleanPhone,
+      ...(cleanEmail ? { email: cleanEmail } : {}),
+      ...(cleanDob ? { dateOfBirth: cleanDob } : {}),
+      state: cleanState,
+      district: cleanDistrict,
+      city: cleanCity,
+      pincode: pincode.trim(),
       bloodGroup: cleanBloodGroup,
-      gender: cleanGender,
-      rhType: cleanBloodGroup.includes('-') ? 'negative' : 'positive',
-      homeLocality: homeLocality ? `${homeLocality} (${pincode || ''})`.trim() : existingDonor.homeLocality,
-      coordinates: {
-        latitude: Math.round(coordinates.latitude * 100000) / 100000,
-        longitude: Math.round(coordinates.longitude * 100000) / 100000,
-      },
+      bloodGroupStatus: isUnknownBlood ? 'unknown' : 'self_reported',
+      ...(cleanGender ? { gender: cleanGender } : {}),
+      ...(cleanHasDonated ? { hasDonatedBefore: cleanHasDonated } : {}),
+      ...(cleanLanguage ? { preferredLanguage: cleanLanguage } : {}),
+      ...(cleanContactMethod ? { preferredContactMethod: cleanContactMethod } : {}),
+      ...(consentAccepted ? { consentAcceptedAt: new Date().toISOString() } : {}),
+      rhType: isUnknownBlood ? 'unknown' : (cleanBloodGroup.includes('-') ? 'negative' : 'positive'),
+      homeLocality: formattedLocality || existingDonor.homeLocality,
+      coordinates: normalizedCoords || existingDonor.coordinates || null,
       lastDonationDate: lastDonationDate || existingDonor.lastDonationDate,
       donationIntervalDays: intervalDays,
       ...(donationDate && donationDate.toISOString() !== existingDonor.lastDonationDate ? {
@@ -384,7 +434,7 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
       },
       ...(medicalDetailsChanged ? { eligibilityStatus: 'pending' as const } : {}),
     }));
-    (await update<User>('users', req.user!.uid, { donorId: existingDonor.id, role: 'donor', name: cleanName, phone: cleanPhone }));
+    (await update<User>('users', req.user!.uid, { donorId: existingDonor.id, role: 'donor', name: cleanName, phone: cleanPhone, ...(cleanEmail ? { email: cleanEmail } : {}) }));
     if (medicalDetailsChanged) {
       for (const match of await filter<Match>('matches', (match) => match.donorId === existingDonor.id && ['pending_alert', 'alerted'].includes(match.status))) {
         await update<Match>('matches', match.id, { status: 'expired' });
@@ -396,16 +446,29 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
   }
 
   const donorId = `donor_${uuidv4().substring(0, 8)}`;
-  const certId = `LP-CERT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const certId = savedCertFilename
+    ? `LP-CERT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
+    : `SCR-REQ-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
   const newDonor: Donor = {
     id: donorId,
     uid: req.user!.uid,
     fullName: cleanName,
     phone: cleanPhone,
-    aadhaarVerified: true,
+    ...(cleanEmail ? { email: cleanEmail } : {}),
+    ...(cleanDob ? { dateOfBirth: cleanDob } : {}),
+    state: cleanState,
+    district: cleanDistrict,
+    city: cleanCity,
+    pincode: pincode.trim(),
+    aadhaarVerified: false,
     bloodGroup: cleanBloodGroup,
-    gender: cleanGender,
-    rhType: cleanBloodGroup.includes('-') ? 'negative' : 'positive',
+    bloodGroupStatus: isUnknownBlood ? 'unknown' : 'self_reported',
+    ...(cleanGender ? { gender: cleanGender } : {}),
+    ...(cleanHasDonated ? { hasDonatedBefore: cleanHasDonated } : {}),
+    ...(cleanLanguage ? { preferredLanguage: cleanLanguage } : {}),
+    ...(cleanContactMethod ? { preferredContactMethod: cleanContactMethod } : {}),
+    ...(consentAccepted ? { consentAcceptedAt: new Date().toISOString() } : {}),
+    rhType: isUnknownBlood ? 'unknown' : (cleanBloodGroup.includes('-') ? 'negative' : 'positive'),
     bloodComponentEligibility: ['whole_blood'],
     lastDonationDate: lastDonationDate || null,
     donationIntervalDays: intervalDays,
@@ -415,27 +478,28 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
       source: 'external',
       component: 'whole_blood',
     }] : [],
-    hemoglobinLevel: 14.0,
-    weight: 65,
-    eligibilityStatus: 'pending', // Awaiting Admin Review
+    hemoglobinLevel: null,
+    weight: null,
+    // Always require hospital/blood bank medical screening before marking eligible.
+    eligibilityStatus: 'pending',
+    medicalScreening: { status: 'not_screened' },
     verification: {
       hospitalId: 'pending',
-      hospitalName: 'Pending Admin Verification',
+      hospitalName: 'Pending Hospital Screening',
       certificateId: certId,
       verifiedAt: new Date().toISOString(),
-      verifiedBy: 'Pending Review',
+      verifiedBy: 'Pending Screening',
       certificateFileName: savedCertFilename,
       aiReview,
-      expiryDate: new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString(),
+      expiryDate: savedCertFilename ? new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString() : '',
     },
-    homeLocality: homeLocality ? `${homeLocality} (${pincode || ''})`.trim() : 'Udupi/Mangaluru',
-    coordinates: {
-      latitude: Math.round(coordinates.latitude * 100000) / 100000,
-      longitude: Math.round(coordinates.longitude * 100000) / 100000,
-    },
+    homeLocality: formattedLocality,
+    coordinates: normalizedCoords,
     locationSharingEnabled: false,
     preferredRadius: 15,
     availabilityStatus: 'available',
+    receiveCampAnnouncements: true,
+    doNotSendRequests: false,
     heroStats: {
       totalEmergencyResponses: 0,
       totalDonations: 0,
@@ -447,17 +511,17 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
   };
 
   (await insert<Donor>('donors', newDonor));
-  (await update<User>('users', req.user!.uid, { donorId: newDonor.id, role: 'donor', name: cleanName, phone: cleanPhone }));
+  (await update<User>('users', req.user!.uid, { donorId: newDonor.id, role: 'donor', name: cleanName, phone: cleanPhone, ...(cleanEmail ? { email: cleanEmail } : {}) }));
 
-  // Send Welcome Email & SMS via Brevo
+  // Send Welcome Email & SMS via Brevo when contact details are present
   sendRegistrationNotification({
     name: cleanName,
-    email: req.user?.email,
+    email: cleanEmail || undefined,
     phone: cleanPhone,
     role: 'donor',
     bloodGroup: cleanBloodGroup,
   }).catch((err) => console.warn('[DONOR REGISTRATION NOTIFICATION ERROR]', err.message));
-  sendPendingReviewNotification({ name: cleanName, email: req.user?.email, role: 'donor' })
+  sendPendingReviewNotification({ name: cleanName, email: cleanEmail || undefined, role: 'donor' })
     .catch((err) => console.warn('[ADMIN DONOR REVIEW NOTIFICATION ERROR]', err.message));
 
   res.status(201).json({ donor: newDonor });
@@ -628,12 +692,50 @@ router.get('/me/matches/:requestId', authenticate, async (req: AuthenticatedRequ
 router.put('/me/preferences', authenticate, async (req: AuthenticatedRequest, res) => {
   const donor = (await find<Donor>('donors', (d) => d.uid === req.user!.uid || d.id === req.user!.donorId));
   if (!donor) return res.status(404).json({ error: 'Donor profile not found' });
-  const { preferredRadius, notificationPreferences, homeLocality, coordinates, gender } = req.body;
+  const {
+    preferredRadius,
+    notificationPreferences,
+    homeLocality,
+    coordinates,
+    gender,
+    availabilityStatus,
+    doNotSendRequests,
+    lastDonationDate,
+    preferredContactTime,
+    receiveCampAnnouncements,
+    preferredLanguage,
+    preferredContactMethod,
+  } = req.body;
   const patch: Partial<Donor> = {};
-  if (gender != null) {
+  if (gender != null && gender !== '') {
     if (gender !== 'male' && gender !== 'female') return res.status(400).json({ error: 'Choose Male or Female.' });
     patch.gender = gender;
     patch.donationIntervalDays = gender === 'female' ? 120 : 90;
+  }
+  if (availabilityStatus && ['available', 'unavailable', 'emergency_only'].includes(availabilityStatus)) {
+    patch.availabilityStatus = availabilityStatus;
+  }
+  if (typeof doNotSendRequests === 'boolean') {
+    patch.doNotSendRequests = doNotSendRequests;
+    if (doNotSendRequests) patch.availabilityStatus = 'unavailable';
+  }
+  if (preferredContactTime && ['anytime', 'morning', 'afternoon', 'evening'].includes(preferredContactTime)) {
+    patch.preferredContactTime = preferredContactTime;
+  }
+  if (typeof receiveCampAnnouncements === 'boolean') {
+    patch.receiveCampAnnouncements = receiveCampAnnouncements;
+  }
+  if (typeof preferredLanguage === 'string' && preferredLanguage.trim()) {
+    patch.preferredLanguage = preferredLanguage.trim().slice(0, 40);
+  }
+  if (preferredContactMethod && ['whatsapp', 'phone', 'sms'].includes(preferredContactMethod)) {
+    patch.preferredContactMethod = preferredContactMethod;
+  }
+  if (typeof lastDonationDate === 'string' && lastDonationDate) {
+    const parsedTime = Date.parse(`${lastDonationDate.slice(0, 10)}T00:00:00.000Z`);
+    if (Number.isFinite(parsedTime) && parsedTime <= Date.now()) {
+      patch.lastDonationDate = lastDonationDate.slice(0, 10);
+    }
   }
   if (preferredRadius != null) patch.preferredRadius = Math.max(5, Math.min(50, Number(preferredRadius) || 15));
   if (homeLocality) patch.homeLocality = String(homeLocality).trim();

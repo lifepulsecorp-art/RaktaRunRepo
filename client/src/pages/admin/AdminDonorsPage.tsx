@@ -21,13 +21,21 @@ interface Donor {
   fullName: string;
   phone: string;
   bloodGroup: string;
+  bloodGroupStatus?: 'self_reported' | 'verified' | 'unknown';
   rhType: string;
   bloodComponentEligibility: string[];
-  hemoglobinLevel: number;
-  weight: number;
+  hemoglobinLevel?: number | null;
+  weight?: number | null;
   eligibilityStatus: 'pending' | 'eligible' | 'temporary_deferral' | 'permanent_deferral';
   deferralReason?: string | null;
   homeLocality: string;
+  lastDonationDate?: string | null;
+  medicalScreening?: {
+    status: string;
+    screenedAt?: string;
+    screenedBy?: string;
+    hospitalName?: string;
+  };
   verification: {
     hospitalId: string;
     hospitalName: string;
@@ -291,8 +299,9 @@ export const AdminDonorsPage: React.FC = () => {
                     </div>
 
                     <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-950">
-                      <p><span className="text-slate-500">Hemoglobin:</span> <strong className="text-slate-900 dark:text-white">{d.hemoglobinLevel} g/dL</strong></p>
-                      <p><span className="text-slate-500">Weight:</span> <strong className="text-slate-900 dark:text-white">{d.weight} kg</strong></p>
+                      <p><span className="text-slate-500">Hemoglobin:</span> <strong className="text-slate-900 dark:text-white">{d.hemoglobinLevel != null ? `${d.hemoglobinLevel} g/dL` : 'Screen at hospital'}</strong></p>
+                      <p><span className="text-slate-500">Weight:</span> <strong className="text-slate-900 dark:text-white">{d.weight != null ? `${d.weight} kg` : 'Not provided'}</strong></p>
+                      <p className="col-span-2"><span className="text-slate-500">Blood Group:</span> <strong className="text-slate-900 dark:text-white">{d.bloodGroup === 'unknown' ? 'Unknown' : d.bloodGroup}</strong> <span className="text-[10px] text-amber-600 dark:text-amber-400">({d.bloodGroupStatus === 'verified' ? 'Confirmed' : 'Self-reported'})</span></p>
                       <div className="col-span-2 flex flex-wrap gap-1">
                         {d.bloodComponentEligibility?.map((component) => (
                           <span key={component} className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">{component}</span>
@@ -393,12 +402,15 @@ export const AdminDonorsPage: React.FC = () => {
                         {/* Name and Group */}
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/20 font-black text-rose-600 dark:text-rose-400 text-sm">
-                              {d.bloodGroup}
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/20 font-black text-rose-600 dark:text-rose-400 text-xs">
+                              {d.bloodGroup === 'unknown' ? '?' : d.bloodGroup}
                             </span>
                             <div>
                               <div className="font-bold text-slate-900 dark:text-white text-base">{d.fullName}</div>
                               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{d.phone} • {d.homeLocality}</div>
+                              <div className="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5">
+                                {d.bloodGroupStatus === 'verified' ? 'Blood group confirmed by hospital' : 'Blood group self-reported'}
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -407,11 +419,11 @@ export const AdminDonorsPage: React.FC = () => {
                         <td className="px-6 py-4 text-xs">
                           <div>
                             <span className="text-slate-500 dark:text-slate-400">Hb:</span>{' '}
-                            <span className="font-semibold text-slate-900 dark:text-white">{d.hemoglobinLevel} g/dL</span>
+                            <span className="font-semibold text-slate-900 dark:text-white">{d.hemoglobinLevel != null ? `${d.hemoglobinLevel} g/dL` : 'Screen at hospital'}</span>
                           </div>
                           <div className="mt-1">
                             <span className="text-slate-500 dark:text-slate-400">Weight:</span>{' '}
-                            <span className="font-semibold text-slate-900 dark:text-white">{d.weight} kg</span>
+                            <span className="font-semibold text-slate-900 dark:text-white">{d.weight != null ? `${d.weight} kg` : 'Not provided'}</span>
                           </div>
                           <div className="mt-1 flex flex-wrap gap-1">
                             {d.bloodComponentEligibility?.map((c) => (

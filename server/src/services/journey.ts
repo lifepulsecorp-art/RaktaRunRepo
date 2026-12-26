@@ -35,7 +35,7 @@ export function completeDonation(match: Match, donor: Donor, component: BloodCom
   const donations = (donor.heroStats.totalDonations || 0) + 1;
   badges.add('life_pulse_hero');
   if (donations >= 3) badges.add('repeat_hero');
-  if (donor.bloodGroup.endsWith('-')) badges.add('rare_blood_hero');
+  if (donor.bloodGroup !== 'unknown' && donor.bloodGroup.endsWith('-')) badges.add('rare_blood_hero');
   if ((donor.heroStats.averageResponseTime || 9999) <= 600) badges.add('rapid_responder');
   if (donor.publicHeroConsent || donations >= 2) badges.add('community_champion');
   const donation = { id: match.id, donatedAt: timestamp, source: 'raktarun' as const, component };

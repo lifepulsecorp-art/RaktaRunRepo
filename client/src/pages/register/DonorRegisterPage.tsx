@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import { RaktaRunLogo } from '../../components/RaktaRunLogo';
-import EmailOtpVerification from '../../components/EmailOtpVerification';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -11,7 +10,6 @@ import { Badge } from '../../components/ui/Badge';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { getEmailValidationMessage } from '../../utils/emailValidation';
 import { getPasswordPolicyError, PASSWORD_POLICY_MESSAGE } from '../../utils/passwordPolicy';
-import { PIN_CODE_ERROR_MESSAGE } from '../../utils/pinCode';
 import { COUNTRY_CALLING_CODES } from '../../utils/countryCallingCodes';
 import {
   Building2,
@@ -25,9 +23,22 @@ import {
   CheckCircle2,
   AlertCircle,
   LocateFixed,
+  User,
+  Droplets,
+  Calendar,
+  Globe,
+  MessageSquare,
+  Save,
+  Users,
+  FileText,
+  Lock,
+  Mail,
 } from 'lucide-react';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const LANGUAGES = ['English', 'Kannada', 'Tulu', 'Konkani', 'Hindi', 'Malayalam'];
+const STATES = ['Karnataka', 'Kerala', 'Goa', 'Maharashtra', 'Tamil Nadu', 'Other'];
+const KARNATAKA_DISTRICTS = ['Dakshina Kannada', 'Udupi', 'Uttara Kannada', 'Bengaluru Urban', 'Mysuru', 'Shivamogga', 'Other'];
 
 const DEFAULT_HOSPITALS = [
   {
@@ -68,7 +79,7 @@ const DEFAULT_HOSPITALS = [
   },
 ];
 
-const inputClass = 'w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition shadow-sm';
+const inputClass = 'w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition shadow-sm';
 
 const readFileAsBase64 = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -94,38 +105,55 @@ const isCertificateImage = (file: File) => {
 
 export default function DonorRegisterPage() {
   const { role, refreshProfile } = useAuth();
+  const navigate = useNavigate();
+  const errorRef = useRef<HTMLDivElement>(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [emailError, setEmailError] = useState('');
-  const errorRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [phoneCountry, setPhoneCountry] = useState('IN');
   const [showHospitalModal, setShowHospitalModal] = useState(false);
   const [hospitalList, setHospitalList] = useState(DEFAULT_HOSPITALS);
-  const [form, setForm] = useState({
-    email: '',
-    password: '',
-    fullName: '',
-    phone: '',
-    bloodGroup: 'O+',
-    gender: '' as '' | 'male' | 'female',
-    homeLocality: '',
-    pincode: '',
-    lastDonationDate: '',
-    latitude: null as number | null,
-    longitude: null as number | null,
-    certificate: null as File | null,
-  });
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState('');
 
-  const navigate = useNavigate();
+  const [form, setForm] = useState({
+    fullName: '',
+    phone: '',
+    email: '',
+    dateOfBirth: '',
+    password: '',
+    bloodGroup: '',
+    unknownBloodGroup: false,
+    state: 'Karnataka',
+    district: 'Dakshina Kannada',
+    city: 'Mangaluru',
+    homeLocality: '',
+    pincode: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
+    hasDonatedBefore: 'yes' as 'yes' | 'no' | 'not_sure',
+    lastDonationDate: '',
+    preferredLanguage: 'English',
+    preferredContactMethod: 'whatsapp' as 'whatsapp' | 'phone' | 'sms',
+    certificate: null as File | null,
+    consentAccepted: false,
+  });
+
+  // Step 2: Complete Your Donor Profile state
+  const [profilePrefs, setProfilePrefs] = useState({
+    availabilityChoice: 'available' as 'available' | 'temp_unavailable' | 'do_not_send',
+    lastDonationDate: '',
+    preferredContactTime: 'anytime' as 'anytime' | 'morning' | 'afternoon' | 'evening',
+    receiveCampAnnouncements: true,
+  });
 
   useEffect(() => {
     api.get('/hospitals')
       .then((res) => {
         if (Array.isArray(res.data) && res.data.length > 0) {
-          const mapped = res.data.map((h: any) => ({
+          setHospitalList(res.data.map((h: any) => ({
             id: h.id,
             name: h.name,
             address: h.address || 'Karnataka',
@@ -133,8 +161,7 @@ export default function DonorRegisterPage() {
             phone: h.bloodBankContact?.phone || h.phone || '+918202922761',
             contactPerson: h.bloodBankContact?.name || 'Blood Bank Officer',
             timing: 'Authorized RaktaRun Screening Station',
-          }));
-          setHospitalList(mapped);
+          })));
         }
       })
       .catch(() => {});
@@ -144,10 +171,16 @@ export default function DonorRegisterPage() {
     if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [error]);
 
-  const update = (k: string, v: any) => setForm({ ...form, [k]: v });
+  const update = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => {
+    setForm((prev) => ({ ...prev, [k]: v }));
+  };
+
+  const selectedCallingCode = COUNTRY_CALLING_CODES.find((country) => country.region === phoneCountry)?.callingCode || '91';
+  const maxNationalNumberLength = 15 - selectedCallingCode.length;
+
   const captureLocation = () => {
     if (!navigator.geolocation) {
-      setLocationNotice('This device does not support GPS location. Enable location services and try again.');
+      setLocationNotice('This device does not support GPS location. You can still register without GPS access.');
       return;
     }
     setLocating(true);
@@ -155,18 +188,16 @@ export default function DonorRegisterPage() {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setForm((current) => ({ ...current, latitude: coords.latitude, longitude: coords.longitude }));
-        setLocationNotice('Home/base location captured.');
+        setLocationNotice('Location captured for nearby donor matching.');
         setLocating(false);
       },
       () => {
-        setLocationNotice('Could not access location. Allow location access in your browser and try again.');
+        setLocationNotice('Could not access GPS. You can continue registering without GPS access.');
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   };
-  const selectedCallingCode = COUNTRY_CALLING_CODES.find((country) => country.region === phoneCountry)?.callingCode || '91';
-  const maxNationalNumberLength = 15 - selectedCallingCode.length;
 
   const handleCertificateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] || null;
@@ -183,24 +214,40 @@ export default function DonorRegisterPage() {
       return;
     }
     setError('');
-
     update('certificate', file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (form.latitude == null || form.longitude == null) {
-      setError('Capture your home/base GPS location to receive nearby alerts.');
+
+    const cleanFullName = form.fullName.trim();
+    const cleanPhoneDigits = form.phone.replace(/\D/g, '');
+    const cleanEmail = form.email.trim();
+    const cleanPincode = form.pincode.trim();
+
+    if (!cleanFullName) {
+      setError('Please enter your full name.');
       return;
     }
-
-    const emailValidationError = getEmailValidationMessage(form.email);
-    if (emailValidationError) {
-      setEmailError(emailValidationError);
+    if (cleanPhoneDigits.length < 7) {
+      setError('Please enter a valid mobile number.');
       return;
+    }
+    if (cleanEmail) {
+      const emailValidationError = getEmailValidationMessage(cleanEmail);
+      if (emailValidationError) {
+        setEmailError(emailValidationError);
+        setError(emailValidationError);
+        return;
+      }
     }
     setEmailError('');
+
+    if (!form.dateOfBirth) {
+      setError('Please select your date of birth.');
+      return;
+    }
 
     const passwordError = getPasswordPolicyError(form.password);
     if (passwordError) {
@@ -208,98 +255,305 @@ export default function DonorRegisterPage() {
       return;
     }
 
-    const cleanFullName = form.fullName.trim();
-    const cleanPhone = form.phone.trim();
-    const cleanBloodGroup = form.bloodGroup.trim();
-
-    if (!cleanFullName || !cleanPhone || !cleanBloodGroup) {
-      setError('Please provide your full name, phone number, and blood group.');
+    if (!form.unknownBloodGroup && !form.bloodGroup) {
+      setError('Please select your blood group or check "I don\'t know".');
       return;
     }
 
-    if (!form.certificate) {
-      setError('Please select and upload your hospital screening certificate image.');
+    if (!/^\d{6}$/.test(cleanPincode)) {
+      setError('PIN code must contain exactly 6 digits.');
       return;
     }
-    if (!isCertificateImage(form.certificate)) {
-      setError('Upload a certificate image in JPG, PNG, or WEBP format. PDF files are not accepted.');
+
+    if (!form.consentAccepted) {
+      setError('Please accept the consent and declaration to complete registration.');
       return;
     }
-    if (form.certificate.size > 3 * 1024 * 1024) {
-      setError('Certificate images must be 3 MB or smaller.');
-      return;
-    }
-    if (!form.gender) {
-      setError('Choose Male or Female to calculate your whole blood refresh interval.');
-      return;
-    }
+
+    const formattedPhone = `+${selectedCallingCode}${cleanPhoneDigits}`;
 
     try {
       setLoading(true);
-
-      await api.post('/auth/register', {
-        email: form.email.trim(),
+      const authRes = await api.post('/auth/register', {
+        phone: formattedPhone,
+        email: cleanEmail || undefined,
         password: form.password,
         role: 'donor',
         displayName: cleanFullName,
       });
+
+      const token = authRes.data?.token;
+      if (token) {
+        localStorage.setItem('lifepulse_token', token);
+      }
+
+      const certificateFileBase64 = form.certificate ? await readFileAsBase64(form.certificate) : undefined;
+
+      await api.post('/donors/register', {
+        fullName: cleanFullName,
+        phone: formattedPhone,
+        email: cleanEmail || undefined,
+        dateOfBirth: form.dateOfBirth,
+        bloodGroup: form.unknownBloodGroup ? 'unknown' : form.bloodGroup,
+        state: form.state,
+        district: form.district,
+        city: form.city.trim(),
+        homeLocality: form.homeLocality.trim(),
+        pincode: cleanPincode,
+        hasDonatedBefore: form.hasDonatedBefore,
+        lastDonationDate: form.lastDonationDate || null,
+        preferredLanguage: form.preferredLanguage || undefined,
+        preferredContactMethod: form.preferredContactMethod,
+        consentAccepted: form.consentAccepted,
+        coordinates: form.latitude != null && form.longitude != null
+          ? { latitude: form.latitude, longitude: form.longitude }
+          : null,
+        ...(certificateFileBase64 ? {
+          certificateFileName: form.certificate?.name || 'certificate.jpg',
+          certificateFileBase64,
+        } : {}),
+      });
+
+      await refreshProfile();
+      setProfilePrefs((prev) => ({
+        ...prev,
+        lastDonationDate: form.lastDonationDate || '',
+      }));
       setStep(2);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
       console.error('Donor registration error:', err);
       const message = err.response?.data?.error || err.message || 'Registration failed';
-      if (err.response?.status === 409 && message.toLowerCase().includes('verification is already pending')) {
-        setStep(2);
-      } else {
-        setError(err.response?.status === 409 && message.toLowerCase().includes('already')
-          ? 'This email is already registered. Sign in with that account or use a different email.'
-          : message);
-      }
+      setError(message);
     } finally {
       setLoading(false);
     }
   };
 
-  const completeRegistration = async (token: string) => {
-    localStorage.setItem('lifepulse_token', token);
-    const certificateFileBase64 = form.certificate ? await readFileAsBase64(form.certificate) : '';
-    await api.post('/donors/register', {
-      fullName: form.fullName.trim(),
-      phone: `+${selectedCallingCode}${form.phone.trim()}`,
-      bloodGroup: form.bloodGroup.trim(),
-      gender: form.gender,
-      homeLocality: form.homeLocality.trim(),
-      pincode: form.pincode.trim(),
-      lastDonationDate: form.lastDonationDate || null,
-      coordinates: { latitude: form.latitude, longitude: form.longitude },
-      certificateFileName: form.certificate?.name || 'certificate.jpg',
-      certificateFileBase64,
-    });
-    await refreshProfile();
-    setStep(3);
-    setTimeout(() => navigate('/donor/pending'), 2000);
+  const handleSaveProfilePrefs = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const availabilityStatus = profilePrefs.availabilityChoice === 'available' ? 'available' : 'unavailable';
+      await api.put('/donors/me/preferences', {
+        availabilityStatus,
+        doNotSendRequests: profilePrefs.availabilityChoice === 'do_not_send',
+        lastDonationDate: profilePrefs.lastDonationDate || undefined,
+        preferredContactTime: profilePrefs.preferredContactTime,
+        receiveCampAnnouncements: profilePrefs.receiveCampAnnouncements,
+      });
+      await refreshProfile();
+      navigate('/donor', { replace: true });
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Could not save donor profile preferences.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  if (step === 3) {
+  // Step 2: Complete Your Donor Profile
+  if (step === 2) {
     return (
-      <div className="min-h-screen min-w-0 overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-3 sm:p-6">
-        <Card className="text-center max-w-md p-8 shadow-xl">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 mb-4">
-            <CheckCircle2 className="h-8 w-8" />
+      <div className="min-h-screen min-w-0 overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-between p-4 sm:p-6 transition-colors duration-200">
+        <div className="mx-auto w-full max-w-xl flex items-center justify-between py-2">
+          <RaktaRunLogo size="nav" />
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" /> Account registered
+            </span>
+            <ThemeToggle />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight mb-2">Registration Submitted</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Redirecting to your pending verification screen…
-          </p>
-        </Card>
+        </div>
+
+        <div className="mx-auto w-full max-w-xl my-4">
+          <Card className="p-5 sm:p-8 shadow-xl space-y-6">
+            <div className="flex items-start gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-500/15 border border-rose-500/25 text-rose-600 dark:text-rose-400">
+                <Droplets className="h-6 w-6" />
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  Complete Your Donor Profile
+                </h1>
+                <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                  Help hospitals coordinate with you more effectively.
+                </p>
+              </div>
+            </div>
+
+            {error && (
+              <div role="alert" className="flex items-center gap-2.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-200">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* Donor availability */}
+            <div className="space-y-2.5">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <Users className="h-4 w-4 text-rose-500" /> Donor availability
+              </h2>
+              <div className="space-y-2">
+                {[
+                  { id: 'available', label: 'Available for blood donation requests' },
+                  { id: 'temp_unavailable', label: 'Temporarily unavailable' },
+                  { id: 'do_not_send', label: 'Do not send requests' },
+                ].map((opt) => {
+                  const selected = profilePrefs.availabilityChoice === opt.id;
+                  return (
+                    <label
+                      key={opt.id}
+                      className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm cursor-pointer transition ${
+                        selected
+                          ? 'border-rose-500/70 bg-rose-500/10 text-slate-900 dark:text-white font-medium'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="availabilityChoice"
+                        checked={selected}
+                        onChange={() => setProfilePrefs((p) => ({ ...p, availabilityChoice: opt.id as any }))}
+                        className="accent-rose-600 h-4 w-4"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Additional information */}
+            <div className="space-y-4">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <FileText className="h-4 w-4 text-rose-500" /> Additional information
+              </h2>
+
+              <div>
+                <label className="text-xs font-medium text-slate-600 dark:text-slate-400 block mb-1.5">
+                  Last whole blood donation date (if not already provided)
+                </label>
+                <input
+                  type="date"
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={profilePrefs.lastDonationDate}
+                  onChange={(e) => setProfilePrefs((p) => ({ ...p, lastDonationDate: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block mb-2">
+                  Preferred time for contacting you
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {([
+                    { id: 'anytime', label: 'Anytime' },
+                    { id: 'morning', label: 'Morning' },
+                    { id: 'afternoon', label: 'Afternoon' },
+                    { id: 'evening', label: 'Evening' },
+                  ] as const).map((opt) => {
+                    const selected = profilePrefs.preferredContactTime === opt.id;
+                    return (
+                      <label
+                        key={opt.id}
+                        className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer transition ${
+                          selected
+                            ? 'border-rose-500 bg-rose-500/12 text-rose-700 dark:text-rose-200'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="preferredContactTime"
+                          checked={selected}
+                          onChange={() => setProfilePrefs((p) => ({ ...p, preferredContactTime: opt.id }))}
+                          className="accent-rose-600"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block mb-2">
+                  Would you like to receive donation camp announcements?
+                </span>
+                <div className="grid grid-cols-2 gap-2.5 max-w-xs">
+                  {[
+                    { val: true, label: 'Yes' },
+                    { val: false, label: 'No' },
+                  ].map((opt) => {
+                    const selected = profilePrefs.receiveCampAnnouncements === opt.val;
+                    return (
+                      <label
+                        key={opt.label}
+                        className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-medium cursor-pointer transition ${
+                          selected
+                            ? 'border-rose-500 bg-rose-500/12 text-rose-700 dark:text-rose-200'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="receiveCampAnnouncements"
+                          checked={selected}
+                          onChange={() => setProfilePrefs((p) => ({ ...p, receiveCampAnnouncements: opt.val }))}
+                          className="accent-rose-600"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Privacy note */}
+            <div className="flex items-start gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/5 p-4 text-xs text-slate-700 dark:text-slate-300">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-rose-500 mt-0.5" />
+              <div>
+                <p className="font-semibold text-slate-900 dark:text-white">Your privacy is important</p>
+                <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-400">
+                  Your details are kept secure and used only for blood donation coordination, emergency requests, and camp notifications. Medical screening is always performed by qualified hospital staff before every donation.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <Button
+                type="button"
+                isLoading={loading}
+                onClick={handleSaveProfilePrefs}
+                className="w-full py-3.5 text-sm font-bold gap-2"
+              >
+                <Save className="h-4 w-4" /> Save Donor Profile
+              </Button>
+              <button
+                type="button"
+                onClick={() => navigate('/donor', { replace: true })}
+                className="w-full rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/60 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                Complete Later
+              </button>
+            </div>
+          </Card>
+        </div>
+
+        <div className="mx-auto w-full max-w-xl py-3 text-center text-xs text-slate-500">
+          RaktaRun Emergency Medical Network • Udupi & Dakshina Kannada
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={`min-w-0 overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col p-3 transition-colors duration-200 sm:p-6 ${step === 2 ? 'h-[100dvh] overflow-y-hidden' : 'min-h-screen justify-between'}`}>
+    <div className="min-h-screen min-w-0 overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-between p-3 sm:p-6 transition-colors duration-200">
       {/* Top Header */}
-      <div className="sticky top-0 z-30 -mx-6 px-6 py-2 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-xl">
-        <div className="mx-auto w-full max-w-3xl flex items-center justify-between">
+      <div className="sticky top-0 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 py-2 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-xl">
+        <div className="mx-auto w-full max-w-2xl flex items-center justify-between">
           <RaktaRunLogo size="md" />
           <div className="flex items-center gap-3">
             <ThemeToggle />
@@ -313,82 +567,54 @@ export default function DonorRegisterPage() {
         </div>
       </div>
 
-      <div className={`mx-auto w-full max-w-3xl py-4 sm:py-8 ${step === 2 ? 'flex min-h-0 flex-1 items-center' : ''}`}>
-        <Card className={step === 2 ? 'border-0 bg-transparent p-0 shadow-none dark:border-0 dark:bg-transparent dark:shadow-none' : 'p-4 shadow-xl sm:p-8'}>
-          <div className={`flex flex-col justify-between border-b border-slate-200 dark:border-slate-800 sm:flex-row sm:items-center ${step === 2 ? 'mb-3 gap-2 pb-3' : 'mb-6 gap-3 pb-6'}`}>
-            <div className="min-w-0">
-              <h1 className={`font-bold tracking-tight text-slate-900 dark:text-white ${step === 2 ? 'text-lg leading-tight sm:text-xl' : 'text-2xl'}`}>
-                Donor Registration
-              </h1>
-              <p className={`mt-1 text-slate-600 dark:text-slate-400 ${step === 2 ? 'text-[11px] leading-4 sm:text-xs' : 'text-xs sm:text-sm'}`}>
-                You must possess an authorized hospital-issued medical certificate to register.
-              </p>
+      <div className="mx-auto w-full max-w-2xl py-4 sm:py-6">
+        <Card className="p-4 sm:p-8 shadow-xl">
+          <div className="mb-6 border-b border-slate-200 dark:border-slate-800 pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  Donor Registration
+                </h1>
+                <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                  Quick registration using your mobile number. Email and certificate upload are optional.
+                </p>
+              </div>
+              <Badge variant="outline" className="w-fit border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                Minimal Form
+              </Badge>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowHospitalModal(true)}
-              className={`self-start flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 sm:self-auto ${step === 2 ? 'px-2.5 py-1.5 text-[10px]' : 'px-3.5 py-2 text-xs'}`}
-            >
-              <FileQuestion className="h-4 w-4 shrink-0 text-rose-500" />
-              <span>Don't have a certificate?</span>
-            </button>
           </div>
 
-          {step !== 2 && error && (
-            <div ref={errorRef} role="alert" className="mb-6 flex items-center gap-2.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-4 text-sm text-rose-800 dark:text-rose-200">
+          {error && (
+            <div ref={errorRef} role="alert" className="mb-5 flex items-center gap-2.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-3.5 text-sm text-rose-800 dark:text-rose-200">
               <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
               <span>{error}</span>
             </div>
           )}
 
-          {step === 2 ? (
-            <EmailOtpVerification
-              email={form.email.trim()}
-              onVerified={completeRegistration}
-              onBack={() => setStep(1)}
-            />
-          ) : <form
-            onSubmit={handleSubmit}
-            onInvalidCapture={(event) => {
-              event.preventDefault();
-              const field = event.target as HTMLInputElement;
-              if (field.name === 'pincode') {
-                setError(PIN_CODE_ERROR_MESSAGE);
-                return;
-              }
-              const label = field.labels?.[0]?.textContent?.trim()
-                || field.parentElement?.querySelector('label')?.textContent?.trim()
-                || field.parentElement?.parentElement?.querySelector('label')?.textContent?.trim()
-                || 'This field';
-              const reason = field.type === 'email'
-                ? getEmailValidationMessage(field.value) || 'has an invalid format.'
-                : field.validity.valueMissing
-                  ? 'is required.'
-                  : field.validity.typeMismatch
-                    ? 'has an invalid format.'
-                    : field.validity.patternMismatch
-                      ? `must contain 4 to ${maxNationalNumberLength} digits.`
-                      : 'is invalid.';
-              setError(`${label}: ${reason}`);
-            }}
-            className="space-y-4"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Personal information */}
+            <section className="space-y-3.5">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <User className="h-4 w-4 text-rose-500" /> Personal information
+              </h2>
+
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  Full Name
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                  Full name <span className="text-rose-500">*</span>
                 </label>
                 <input
                   required
                   value={form.fullName}
                   onChange={(e) => update('fullName', e.target.value)}
-                  placeholder="Rahul Shetty"
+                  placeholder="Enter your full name"
                   className={inputClass}
                 />
               </div>
+
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  Phone Number
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                  Mobile number <span className="text-rose-500">*</span>
                 </label>
                 <div className="flex min-w-0 gap-2">
                   <select
@@ -396,7 +622,7 @@ export default function DonorRegisterPage() {
                     autoComplete="tel-country-code"
                     value={phoneCountry}
                     onChange={(e) => setPhoneCountry(e.target.value)}
-                    className="w-[43%] min-w-0 rounded-xl border border-slate-300 bg-white px-2.5 py-2.5 text-xs text-slate-900 shadow-sm transition focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white sm:text-sm"
+                    className="w-[38%] min-w-0 rounded-xl border border-slate-300 bg-white px-2.5 py-2.5 text-xs text-slate-900 shadow-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-white sm:text-sm"
                   >
                     {COUNTRY_CALLING_CODES.map((country) => (
                       <option key={country.region} value={country.region}>
@@ -409,43 +635,54 @@ export default function DonorRegisterPage() {
                     type="tel"
                     inputMode="numeric"
                     autoComplete="tel-national"
-                    pattern={`[0-9]{4,${maxNationalNumberLength}}`}
                     maxLength={maxNationalNumberLength}
                     value={form.phone}
                     onChange={(e) => update('phone', e.target.value.replace(/\D/g, '').slice(0, maxNationalNumberLength))}
-                    placeholder="Phone number"
+                    placeholder="Enter mobile number"
                     className={`${inputClass} min-w-0 flex-1`}
                   />
                 </div>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  You will use this mobile number and password to sign in.
+                </p>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  Email Address
-                </label>
-                <input
-                  required
-                  type="email"
-                  aria-invalid={Boolean(emailError)}
-                  aria-describedby={emailError ? 'donor-email-error' : undefined}
-                  value={form.email}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    update('email', value);
-                    if (emailError) setEmailError(getEmailValidationMessage(value));
-                  }}
-                  onBlur={(e) => setEmailError(getEmailValidationMessage(e.currentTarget.value))}
-                  onInvalid={(e) => setEmailError(getEmailValidationMessage(e.currentTarget.value))}
-                  placeholder="donor@example.com"
-                  className={inputClass}
-                />
-                {emailError && <p id="donor-email-error" role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{emailError}</p>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 mb-1.5">
+                    <Mail className="h-3.5 w-3.5 text-slate-400" /> Email address <span className="font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => {
+                      update('email', e.target.value);
+                      if (emailError) setEmailError('');
+                    }}
+                    placeholder="Enter your email address"
+                    className={inputClass}
+                  />
+                  {emailError && <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">{emailError}</p>}
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    Date of birth <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    max={new Date().toISOString().slice(0, 10)}
+                    value={form.dateOfBirth}
+                    onChange={(e) => update('dateOfBirth', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
               </div>
+
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  Password
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 mb-1.5">
+                  <Lock className="h-3.5 w-3.5 text-slate-400" /> Create password <span className="text-rose-500">*</span>
                 </label>
                 <PasswordInput
                   required
@@ -453,149 +690,301 @@ export default function DonorRegisterPage() {
                   minLength={8}
                   value={form.password}
                   onChange={(e) => update('password', e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Create a password for sign-in"
                   className={inputClass}
                 />
-                <p className="mt-1.5 text-[11px] leading-4 text-slate-500 dark:text-slate-400">{PASSWORD_POLICY_MESSAGE}</p>
+                <p className="mt-1 text-[11px] leading-4 text-slate-500 dark:text-slate-400">{PASSWORD_POLICY_MESSAGE}</p>
               </div>
-            </div>
+            </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Blood information */}
+            <section className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <Droplets className="h-4 w-4 text-rose-500" /> Blood information
+              </h2>
+
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  Blood Group
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                  Blood group <span className="text-rose-500">*</span>
                 </label>
                 <select
+                  disabled={form.unknownBloodGroup}
+                  required={!form.unknownBloodGroup}
                   value={form.bloodGroup}
                   onChange={(e) => update('bloodGroup', e.target.value)}
-                  className={inputClass}
+                  className={`${inputClass} disabled:opacity-50`}
                 >
+                  <option value="">Select your blood group</option>
                   {BLOOD_GROUPS.map((bg) => (
                     <option key={bg} value={bg}>{bg}</option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  Male or Female
+                <label className="mt-2 inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.unknownBloodGroup}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setForm((prev) => ({
+                        ...prev,
+                        unknownBloodGroup: checked,
+                        bloodGroup: checked ? '' : prev.bloodGroup,
+                      }));
+                    }}
+                    className="h-4 w-4 rounded accent-rose-600"
+                  />
+                  <span>I don&apos;t know</span>
                 </label>
-                <select
-                  required
-                  value={form.gender}
-                  onChange={(e) => update('gender', e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">Select</option>
-                  <option value="male">Male · 90-day interval</option>
-                  <option value="female">Female · 120-day interval</option>
-                </select>
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Sets your estimated whole blood refresh interval.</p>
               </div>
+
+              <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/5 p-3 text-xs text-slate-700 dark:text-slate-300">
+                <Info className="h-4 w-4 shrink-0 text-rose-500 mt-0.5" />
+                <p>
+                  Your blood group will initially be recorded as <strong>self-reported</strong>. Hospital verification and medical screening are required before matching as a confirmed blood group.
+                </p>
+              </div>
+            </section>
+
+            {/* Location information */}
+            <section className="space-y-3.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <MapPin className="h-4 w-4 text-rose-500" /> Location information
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    State <span className="text-rose-500">*</span>
+                  </label>
+                  <select value={form.state} onChange={(e) => update('state', e.target.value)} className={inputClass}>
+                    {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    District <span className="text-rose-500">*</span>
+                  </label>
+                  <select value={form.district} onChange={(e) => update('district', e.target.value)} className={inputClass}>
+                    {KARNATAKA_DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    City / Town <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    value={form.city}
+                    onChange={(e) => update('city', e.target.value)}
+                    placeholder="Mangaluru"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    PIN code <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    name="pincode"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={form.pincode}
+                    onChange={(e) => update('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit PIN code"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  Home Locality
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                  Home locality <span className="text-rose-500">*</span>
                 </label>
                 <input
                   required
                   value={form.homeLocality}
                   onChange={(e) => update('homeLocality', e.target.value)}
-                  placeholder="Manipal"
+                  placeholder="Enter your locality"
                   className={inputClass}
                 />
               </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  PIN Code
-                </label>
-                <input
-                  required
-                  type="text"
-                  name="pincode"
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  value={form.pincode}
-                  onChange={(e) => update('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="576104"
-                  className={inputClass}
-                />
-              </div>
-            </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    <MapPin className="h-4 w-4 text-rose-600" /> Home / Base GPS Location
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {form.latitude != null && form.longitude != null
-                      ? `${form.latitude.toFixed(5)}, ${form.longitude.toFixed(5)}`
-                      : 'Used to match you with nearby blood requests and camps.'}
-                  </p>
+              {/* Optional GPS location card */}
+              <div className="rounded-2xl border border-rose-500/25 bg-rose-500/5 p-4 space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <LocateFixed className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">Location-based donor matching</p>
+                    <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                      Allow RaktaRun to use your current location to find nearby blood requests. Your exact home location will not be publicly displayed.
+                    </p>
+                  </div>
                 </div>
-                <button type="button" onClick={captureLocation} disabled={locating} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-slate-800">
-                  <LocateFixed className="h-4 w-4" /> {locating ? 'Locating…' : form.latitude != null ? 'Update GPS location' : 'Use current location'}
+                <button
+                  type="button"
+                  onClick={captureLocation}
+                  disabled={locating}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-white dark:bg-slate-900 py-2.5 px-4 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-60 transition"
+                >
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  {locating
+                    ? 'Locating…'
+                    : form.latitude != null
+                      ? `Location saved (${form.latitude.toFixed(4)}, ${form.longitude?.toFixed(4)})`
+                      : 'Use current location'}
                 </button>
+                <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
+                  Optional — you can register without GPS access.
+                </p>
+                {locationNotice && <p role="status" className="text-center text-[11px] font-medium text-emerald-700 dark:text-emerald-300">{locationNotice}</p>}
               </div>
-              {locationNotice && <p role="status" className="mt-2 text-xs text-rose-700 dark:text-rose-300">{locationNotice}</p>}
-            </div>
+            </section>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Donation history */}
+            <section className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <Calendar className="h-4 w-4 text-rose-500" /> Donation history
+              </h2>
+
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400 block mb-1.5">
-                  Last Whole Blood Donation (optional)
-                </label>
-                <input
-                  type="date"
-                  max={new Date().toISOString().slice(0, 10)}
-                  value={form.lastDonationDate}
-                  onChange={(e) => update('lastDonationDate', e.target.value)}
-                  className={inputClass}
-                />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2">
+                  Have you donated blood before? <span className="text-rose-500">*</span>
+                </span>
+                <div className="space-y-1.5">
+                  {([
+                    { id: 'yes', label: 'Yes' },
+                    { id: 'no', label: 'No, this will be my first donation' },
+                    { id: 'not_sure', label: 'Not sure' },
+                  ] as const).map((opt) => (
+                    <label key={opt.id} className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="hasDonatedBefore"
+                        checked={form.hasDonatedBefore === opt.id}
+                        onChange={() => update('hasDonatedBefore', opt.id)}
+                        className="accent-rose-600 h-4 w-4"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/60">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400">Whole blood refresh interval</span>
-                <span className="mt-1 text-sm font-bold text-slate-900 dark:text-white">{form.gender ? `${form.gender === 'female' ? 120 : 90} days · Based on ${form.gender === 'female' ? 'Female' : 'Male'} selection` : 'Select Male or Female above'}</span>
-                <span className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Your blood bank confirms when you are eligible to donate.</span>
-              </div>
-            </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-800 dark:text-slate-300 flex items-center gap-1.5">
+              {form.hasDonatedBefore === 'yes' && (
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    When was your last whole blood donation? <span className="font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <input
+                    type="date"
+                    max={new Date().toISOString().slice(0, 10)}
+                    value={form.lastDonationDate}
+                    onChange={(e) => update('lastDonationDate', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              )}
+            </section>
+
+            {/* Preferred language & contact method */}
+            <section className="space-y-3.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div>
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white mb-2">
+                  <Globe className="h-4 w-4 text-rose-500" /> Preferred language <span className="text-xs font-normal text-slate-400">(optional)</span>
+                </label>
+                <select
+                  value={form.preferredLanguage}
+                  onChange={(e) => update('preferredLanguage', e.target.value)}
+                  className={inputClass}
+                >
+                  {LANGUAGES.map((lang) => (
+                    <option key={lang} value={lang}>{lang}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <span className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white mb-2">
+                  <MessageSquare className="h-4 w-4 text-rose-500" /> Preferred contact method
+                </span>
+                <div className="flex flex-wrap gap-3">
+                  {([
+                    { id: 'whatsapp', label: 'WhatsApp' },
+                    { id: 'phone', label: 'Phone call' },
+                    { id: 'sms', label: 'SMS' },
+                  ] as const).map((opt) => (
+                    <label
+                      key={opt.id}
+                      className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium cursor-pointer transition ${
+                        form.preferredContactMethod === opt.id
+                          ? 'border-rose-500 bg-rose-500/12 text-rose-700 dark:text-rose-200'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="preferredContactMethod"
+                        checked={form.preferredContactMethod === opt.id}
+                        onChange={() => update('preferredContactMethod', opt.id)}
+                        className="accent-rose-600"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Optional certificate upload */}
+            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-rose-500" />
-                  Hospital Medical Certificate Image (JPG/PNG/WEBP)
+                  Medical certificate upload <span className="font-normal text-slate-500">(optional)</span>
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowHospitalModal(true)}
                   className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
                 >
-                  <Building2 className="h-3.5 w-3.5" /> Don't have a certificate?
+                  <FileQuestion className="h-3.5 w-3.5" /> Partner hospitals
                 </button>
               </div>
               <input
-                required
                 type="file"
                 accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                 onChange={handleCertificateChange}
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-xs text-slate-900 dark:text-white file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:bg-rose-600 file:text-white file:text-xs file:font-semibold hover:file:bg-rose-500 cursor-pointer shadow-sm"
               />
               <p className="text-[11px] leading-4 text-slate-500 dark:text-slate-400">
-                An AI-assisted document check may analyze the uploaded certificate. It cannot confirm hospital records or approve alert access; a RaktaRun admin must review your application.
+                Optional — you do not need a certificate to register. Qualified hospital or blood bank personnel will conduct medical screening before every donation. Max 3 MB (JPG, PNG, WEBP).
               </p>
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] text-slate-500">Max size 3MB • Image formats: JPG, PNG, WEBP</span>
-                <button
-                  type="button"
-                  onClick={() => setShowHospitalModal(true)}
-                  className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold hover:underline flex items-center gap-1"
-                >
-                  Find partner hospitals →
-                </button>
-              </div>
-            </div>
+            </section>
+
+            {/* Consent and declaration */}
+            <section className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <ShieldCheck className="h-4 w-4 text-rose-500" /> Consent and declaration
+              </h2>
+              <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer leading-relaxed">
+                <input
+                  type="checkbox"
+                  required
+                  checked={form.consentAccepted}
+                  onChange={(e) => update('consentAccepted', e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-rose-600 shrink-0"
+                />
+                <span>
+                  I confirm the details provided are accurate and consent to RaktaRun storing them for blood donation coordination. I understand that registration alone does not confirm medical eligibility — hospitals and blood banks will screen me before every donation.
+                </span>
+              </label>
+            </section>
 
             <div className="pt-2">
               <Button
@@ -604,17 +993,17 @@ export default function DonorRegisterPage() {
                 isLoading={loading}
                 className="w-full py-3.5 text-sm font-bold shadow-lg shadow-rose-600/25"
               >
-                Register as Verified Donor
+                Register as Donor
               </Button>
             </div>
-          </form>}
+          </form>
         </Card>
       </div>
 
-      {/* Modal: Don't Have a Certificate */}
+      {/* Modal: Partner Hospitals */}
       {showHospitalModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
-          <Card className="relative w-full max-w-2xl p-6 sm:p-8 shadow-2xl animate-in fade-in zoom-in-95 my-8">
+          <Card className="relative w-full max-w-2xl p-6 sm:p-8 shadow-2xl my-8">
             <button
               type="button"
               onClick={() => setShowHospitalModal(false)}
@@ -624,102 +1013,71 @@ export default function DonorRegisterPage() {
               <X className="h-4 w-4" />
             </button>
 
-            {/* Modal Header */}
             <div className="flex items-start gap-4 pr-10">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400">
                 <Building2 className="h-6 w-6" />
               </div>
               <div>
                 <Badge variant="warning" className="mb-1">
-                  Medical Screening Requirement
+                  Optional Screening Centres
                 </Badge>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">How to Get Your Donor Medical Certificate</h2>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Partner Hospitals & Blood Banks</h2>
               </div>
             </div>
 
-            {/* Instructional Note */}
-            <div className="mt-5 rounded-2xl border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/5 p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+            <div className="mt-5 rounded-2xl border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/5 p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
               <p className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-sm">
-                <Info className="h-4 w-4" /> Note for prospective donors:
+                <Info className="h-4 w-4" /> You can register right now without a certificate
               </p>
               <p>
-                RaktaRun is a medically screened network. To protect patient lives and ensure you are safe to donate, you must obtain a quick, authorized health screening before registering.
+                Health parameters like haemoglobin change over time. Before every blood donation, medical personnel at a partner hospital or blood bank will perform a quick screening and update your eligibility.
               </p>
-              <div className="space-y-1.5 pl-2 pt-1 border-t border-amber-200 dark:border-amber-500/20">
-                <p>1. <strong>Visit any authorized hospital</strong> from the list below in Udupi or Mangaluru.</p>
-                <p>2. Ask the Blood Bank or Transfusion Medicine Department for a <strong>Free Donor Health Screening & Medical Certificate</strong> (takes ~10–15 mins for vitals, hemoglobin & blood grouping).</p>
-                <p>3. <strong>Collect your certificate</strong> (digital copy or photo of the paper screening certificate).</p>
-                <p className="text-rose-600 dark:text-rose-400 font-bold">4. Come back to this portal, upload your certificate, and complete your registration to start saving lives!</p>
-              </div>
             </div>
 
-            {/* List of Available Hospitals */}
-            <div className="mt-6">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Authorized Partner Hospitals & Blood Banks ({hospitalList.length})
-                </h3>
-                <span className="text-[11px] text-slate-500">Udupi & Dakshina Kannada</span>
-              </div>
-
-              <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-                {hospitalList.map((hosp) => (
-                  <div
-                    key={hosp.id}
-                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-4 hover:border-rose-400 transition"
-                  >
-                    <div className="flex min-w-0 items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                          <h4 className="min-w-0 break-words font-bold text-slate-900 dark:text-white text-sm">{hosp.name}</h4>
-                          <span className="shrink-0 whitespace-nowrap rounded-md bg-rose-50 dark:bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
-                            {hosp.district}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-1">
-                          <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
-                          <span>{hosp.address}</span>
-                        </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          Contact: <span className="text-slate-700 dark:text-slate-300 font-medium">{hosp.contactPerson}</span> · {hosp.timing}
-                        </p>
+            <div className="mt-5 space-y-3 max-h-72 overflow-y-auto pr-1">
+              {hospitalList.map((hosp) => (
+                <div
+                  key={hosp.id}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-4 hover:border-rose-400 transition"
+                >
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <h4 className="min-w-0 break-words font-bold text-slate-900 dark:text-white text-sm">{hosp.name}</h4>
+                        <span className="shrink-0 whitespace-nowrap rounded-md bg-rose-50 dark:bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                          {hosp.district}
+                        </span>
                       </div>
-
-                      <a
-                        href={`tel:${hosp.phone}`}
-                        className="shrink-0 flex items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition"
-                        title="Call hospital blood bank"
-                      >
-                        <Phone className="h-3.5 w-3.5" />
-                        <span>Call</span>
-                      </a>
+                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <span>{hosp.address}</span>
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Contact: <span className="text-slate-700 dark:text-slate-300 font-medium">{hosp.contactPerson}</span> · {hosp.timing}
+                      </p>
                     </div>
+                    <a
+                      href={`tel:${hosp.phone}`}
+                      className="shrink-0 flex items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>Call</span>
+                    </a>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
 
-            {/* Action Buttons */}
-            <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <Link
-                to="/"
-                className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 order-2 sm:order-1"
-              >
-                ← Return to RaktaRun Home
-              </Link>
-              <Button
-                type="button"
-                onClick={() => setShowHospitalModal(false)}
-                className="w-full sm:w-auto text-xs font-bold order-1 sm:order-2"
-              >
-                Got it, I'll visit a hospital and come back
+            <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+              <Button type="button" onClick={() => setShowHospitalModal(false)} className="text-xs font-bold">
+                Close
               </Button>
             </div>
           </Card>
         </div>
       )}
 
-      <div className="mx-auto w-full max-w-3xl py-4 text-center text-xs text-slate-500">
+      <div className="mx-auto w-full max-w-2xl py-4 text-center text-xs text-slate-500">
         RaktaRun Emergency Medical Network • Udupi & Dakshina Kannada
       </div>
     </div>

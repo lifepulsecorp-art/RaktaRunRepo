@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -7,7 +8,14 @@ import { RaktaRunLogo } from './components/RaktaRunLogo';
 
 function AppContent() {
   const { loading } = useAuth();
-  if (loading) {
+  const [splashExpired, setSplashExpired] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSplashExpired(true), 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (loading && !splashExpired) {
     return (
       <main className="app-shell relative flex min-h-screen flex-col items-center justify-center overflow-hidden text-slate-900 dark:text-slate-50">
         <div className="ios-wallpaper" aria-hidden="true">

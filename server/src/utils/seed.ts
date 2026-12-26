@@ -19,7 +19,7 @@ const users: User[] = [
     uid: '5G6ajWegMiepIzvIyreG7bx82SG2',
     email: adminEmail,
     role: 'admin',
-    name: 'RaktaRun System Admin',
+    name: 'Admin',
     passwordHash: adminPasswordHash,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

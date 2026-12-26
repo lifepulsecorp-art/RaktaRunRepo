@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Send, History, X, Building2, Calendar, Users } from 'lucide-react';
+import { Send, History, X, Building2, Calendar, Users, Stethoscope, ShieldCheck, Clock, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import { AppLayout } from '../components/AppLayout';
@@ -16,6 +16,22 @@ export const HospitalDashboardPage: React.FC = () => {
   const [historyData, setHistoryData] = useState<{ summary?: any; history: any[] }>({ history: [] });
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | 'fulfilled' | 'unfulfilled'>('all');
+
+  // Donor screening states (hospitals/blood banks update eligibility after medical screening)
+  const [donors, setDonors] = useState<any[]>([]);
+  const [screeningDonor, setScreeningDonor] = useState<any | null>(null);
+  const [screeningForm, setScreeningForm] = useState({
+    eligibilityStatus: 'pending' as 'pending' | 'eligible' | 'temporary_deferral' | 'permanent_deferral',
+    bloodGroup: '',
+    hemoglobinLevel: '',
+    weight: '',
+    deferralReason: '',
+    deferralUntil: '',
+    screenedBy: '',
+    notes: '',
+  });
+  const [savingScreening, setSavingScreening] = useState(false);
+  const [screeningNotice, setScreeningNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const fetchHistory = async () => {
     if (!hospitalId) return;
@@ -39,12 +55,57 @@ export const HospitalDashboardPage: React.FC = () => {
   const refresh = useCallback(async () => {
     if (!hospitalId) return;
     try {
-      const { data } = await api.get(`/hospitals/${hospitalId}/requests`);
-      setRequests(data);
+      const [{ data: reqData }, { data: donorData }] = await Promise.all([
+        api.get(`/hospitals/${hospitalId}/requests`),
+        api.get('/donors').catch(() => ({ data: [] })),
+      ]);
+      setRequests(reqData);
+      if (Array.isArray(donorData)) setDonors(donorData);
     } catch (error) {
       console.error('Could not load requests', error);
     }
   }, [hospitalId]);
+
+  const openScreeningModal = (donor: any) => {
+    setScreeningNotice(null);
+    setScreeningDonor(donor);
+    setScreeningForm({
+      eligibilityStatus: donor.eligibilityStatus || 'pending',
+      bloodGroup: donor.bloodGroup && donor.bloodGroup !== 'unknown' ? donor.bloodGroup : '',
+      hemoglobinLevel: donor.hemoglobinLevel != null ? String(donor.hemoglobinLevel) : '',
+      weight: donor.weight != null ? String(donor.weight) : '',
+      deferralReason: donor.deferralReason || '',
+      deferralUntil: donor.deferralUntil ? String(donor.deferralUntil).slice(0, 10) : '',
+      screenedBy: roleData?.bloodBankContact?.name || '',
+      notes: donor.medicalScreening?.notes || '',
+    });
+  };
+
+  const submitScreening = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hospitalId || !screeningDonor) return;
+    setSavingScreening(true);
+    setScreeningNotice(null);
+    try {
+      await api.put(`/hospitals/${hospitalId}/donors/${screeningDonor.id}/screening`, {
+        eligibilityStatus: screeningForm.eligibilityStatus,
+        bloodGroup: screeningForm.bloodGroup || undefined,
+        hemoglobinLevel: screeningForm.hemoglobinLevel !== '' ? Number(screeningForm.hemoglobinLevel) : undefined,
+        weight: screeningForm.weight !== '' ? Number(screeningForm.weight) : undefined,
+        deferralReason: screeningForm.deferralReason || undefined,
+        deferralUntil: screeningForm.deferralUntil || undefined,
+        screenedBy: screeningForm.screenedBy || undefined,
+        notes: screeningForm.notes || undefined,
+      });
+      setScreeningNotice({ type: 'success', text: `Medical screening updated for ${screeningDonor.fullName}.` });
+      await refresh();
+      setTimeout(() => setScreeningDonor(null), 800);
+    } catch (err: any) {
+      setScreeningNotice({ type: 'error', text: err.response?.data?.error || 'Could not update donor screening.' });
+    } finally {
+      setSavingScreening(false);
+    }
+  };
 
   useEffect(() => {
     refresh();
@@ -122,6 +183,82 @@ export const HospitalDashboardPage: React.FC = () => {
           </div>
         </section>
 
+        {/* Donor Medical Screening & Eligibility Section */}
+        <section className="mt-8">
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+                <Stethoscope className="h-4 w-4 text-rose-500" /> Donor Medical Screening & Eligibility
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Health parameters like haemoglobin change over time. Always verify eligibility via pre-donation medical screening before marking a donor as cleared.
+              </p>
+            </div>
+            <span className="text-xs text-slate-500 font-mono">{donors.length} registered donor(s)</span>
+          </div>
+
+          {donors.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+              No donors loaded for medical screening.
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {donors.map((d: any) => {
+                const status = d.eligibilityStatus || 'pending';
+                const isCleared = status === 'eligible' && d.medicalScreening?.status === 'cleared';
+                return (
+                  <article key={d.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/60 flex flex-col justify-between gap-3">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-slate-900 dark:text-white text-sm truncate">{d.fullName}</h4>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{d.homeLocality || d.city || 'Coastal Karnataka'}</p>
+                        </div>
+                        <span className="shrink-0 rounded-lg bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 text-xs font-black text-rose-600 dark:text-rose-300">
+                          {d.bloodGroup && d.bloodGroup !== 'unknown' ? d.bloodGroup : '?'}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {isCleared ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                            <ShieldCheck className="h-3 w-3" /> Cleared by Screening
+                          </span>
+                        ) : status === 'temporary_deferral' || status === 'permanent_deferral' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 border border-rose-500/25 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                            <AlertCircle className="h-3 w-3" /> {status === 'temporary_deferral' ? 'Temporarily Deferred' : 'Permanently Deferred'}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                            <Clock className="h-3 w-3" /> Screening Required
+                          </span>
+                        )}
+                        <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                          {d.bloodGroupStatus === 'verified' ? 'Group confirmed' : 'Self-reported'}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 text-[11px] text-slate-600 dark:text-slate-400 space-y-0.5">
+                        <p>Last donation: <strong className="text-slate-800 dark:text-slate-200">{d.lastDonationDate ? new Date(d.lastDonationDate).toLocaleDateString('en-IN') : 'Not recorded'}</strong></p>
+                        <p>Last screened: <strong className="text-slate-800 dark:text-slate-200">{d.medicalScreening?.screenedAt ? new Date(d.medicalScreening.screenedAt).toLocaleDateString('en-IN') : 'Not screened yet'}</strong></p>
+                        {d.hemoglobinLevel != null && <p>Last Hb: <strong className="text-slate-800 dark:text-slate-200">{d.hemoglobinLevel} g/dL</strong></p>}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => openScreeningModal(d)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 transition"
+                    >
+                      <Stethoscope className="h-3.5 w-3.5" /> Update Screening Eligibility
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         <div className="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <Link to="/hospital/profile" className="inline-flex items-center gap-2 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition font-medium">
             <Building2 className="h-4 w-4 text-rose-500 dark:text-rose-400" /> Manage hospital accreditation profile
@@ -129,6 +266,159 @@ export const HospitalDashboardPage: React.FC = () => {
           <span className="text-slate-500">RaktaRun Emergency Network · Coastal Karnataka</span>
         </div>
       </div>
+
+      {/* Donor Medical Screening Modal */}
+      {screeningDonor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4 overflow-y-auto">
+          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white p-6 shadow-2xl my-8">
+            <button
+              type="button"
+              onClick={() => setScreeningDonor(null)}
+              className="absolute top-5 right-5 rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-500 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-start gap-3 pr-10">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400">
+                <Stethoscope className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold">Update Medical Screening</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {screeningDonor.fullName} · Record current pre-donation screening outcome.
+                </p>
+              </div>
+            </div>
+
+            {screeningNotice && (
+              <div className={`mt-4 rounded-xl border p-3 text-xs font-medium ${
+                screeningNotice.type === 'success'
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+              }`}>
+                {screeningNotice.text}
+              </div>
+            )}
+
+            <form onSubmit={submitScreening} className="mt-5 space-y-3.5 text-xs">
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Eligibility Decision</label>
+                <select
+                  value={screeningForm.eligibilityStatus}
+                  onChange={(e) => setScreeningForm((f) => ({ ...f, eligibilityStatus: e.target.value as any }))}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm text-slate-900 dark:text-white"
+                >
+                  <option value="pending">Pending Screening (Not Cleared)</option>
+                  <option value="eligible">Cleared for Donation</option>
+                  <option value="temporary_deferral">Temporarily Deferred</option>
+                  <option value="permanent_deferral">Permanently Deferred</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Confirmed Group</label>
+                  <select
+                    value={screeningForm.bloodGroup}
+                    onChange={(e) => setScreeningForm((f) => ({ ...f, bloodGroup: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-sm text-slate-900 dark:text-white"
+                  >
+                    <option value="">Unchanged</option>
+                    {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((bg) => (
+                      <option key={bg} value={bg}>{bg}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Hb (g/dL)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={screeningForm.hemoglobinLevel}
+                    onChange={(e) => setScreeningForm((f) => ({ ...f, hemoglobinLevel: e.target.value }))}
+                    placeholder="e.g. 13.5"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-sm text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Weight (kg)</label>
+                  <input
+                    type="number"
+                    value={screeningForm.weight}
+                    onChange={(e) => setScreeningForm((f) => ({ ...f, weight: e.target.value }))}
+                    placeholder="e.g. 60"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-sm text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              {screeningForm.eligibilityStatus === 'temporary_deferral' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Deferral Until</label>
+                    <input
+                      type="date"
+                      value={screeningForm.deferralUntil}
+                      onChange={(e) => setScreeningForm((f) => ({ ...f, deferralUntil: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Reason</label>
+                    <input
+                      type="text"
+                      value={screeningForm.deferralReason}
+                      onChange={(e) => setScreeningForm((f) => ({ ...f, deferralReason: e.target.value }))}
+                      placeholder="e.g. Low haemoglobin"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Screened By</label>
+                <input
+                  type="text"
+                  value={screeningForm.screenedBy}
+                  onChange={(e) => setScreeningForm((f) => ({ ...f, screenedBy: e.target.value }))}
+                  placeholder="Medical officer name"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Screening Notes (optional)</label>
+                <textarea
+                  rows={2}
+                  value={screeningForm.notes}
+                  onChange={(e) => setScreeningForm((f) => ({ ...f, notes: e.target.value }))}
+                  placeholder="Brief clinical note…"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div className="flex gap-2.5 pt-2">
+                <button
+                  type="submit"
+                  disabled={savingScreening}
+                  className="flex-1 rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50 transition"
+                >
+                  {savingScreening ? 'Saving…' : 'Save Screening Update'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScreeningDonor(null)}
+                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Hospital Dispatch History Modal */}
       {showHistoryModal && (

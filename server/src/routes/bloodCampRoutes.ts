@@ -20,6 +20,7 @@ router.get('/nearby', authenticate, authorizeRoles('donor'), async (req: Authent
   const camps = (await readJson<BloodCamp>('bloodCamps'))
     .filter((camp) => activeAt(camp, now) && Date.parse(camp.startsAt) <= now + 30 * 24 * 60 * 60 * 1000)
     .flatMap((camp) => {
+      if (!donor.coordinates) return [];
       const distance = distanceKm(donor.coordinates, camp.coordinates);
       return Number.isFinite(distance) && distance <= camp.radiusKm
         ? [{ ...camp, distanceKm: Math.round(distance * 10) / 10 }]
@@ -70,6 +71,7 @@ router.post('/', authenticate, authorizeRoles('hospital'), async (req: Authentic
   await insert<BloodCamp>('bloodCamps', camp);
 
   const donors = await filter<Donor>('donors', (donor) => {
+    if (!donor.coordinates || donor.doNotSendRequests || donor.receiveCampAnnouncements === false) return false;
     const distance = distanceKm(camp.coordinates, donor.coordinates);
     return Number.isFinite(distance) && distance <= camp.radiusKm && donor.eligibilityStatus === 'eligible' && donor.availabilityStatus !== 'unavailable';
   });

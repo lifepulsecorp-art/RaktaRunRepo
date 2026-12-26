@@ -641,12 +641,33 @@ export const DonorDashboardPage: React.FC = () => {
             <div>
               <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
                 <ShieldCheck className="h-6 w-6" />
-                <h3 className="font-bold text-slate-900 dark:text-white">Hospital Certificate</h3>
+                <h3 className="font-bold text-slate-900 dark:text-white">Medical Screening Status</h3>
               </div>
-              <p className="mt-4 text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400 uppercase">Certificate ID</p>
-              <p className="font-mono text-sm font-bold text-slate-900 dark:text-white">{roleData?.verification?.certificateId || 'Awaiting verification'}</p>
-              <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">Verified by: <strong className="text-slate-900 dark:text-white">{roleData?.verification?.hospitalName || '—'}</strong></p>
-              <p className="text-xs text-slate-500 mt-1">Medical Officer: {roleData?.verification?.verifiedBy || '—'}</p>
+              <p className="mt-4 text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400 uppercase">Current Eligibility</p>
+              <p className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
+                roleData?.eligibilityStatus === 'eligible'
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20'
+                  : roleData?.eligibilityStatus === 'temporary_deferral' || roleData?.eligibilityStatus === 'permanent_deferral'
+                    ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20'
+                    : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20'
+              }`}>
+                {roleData?.eligibilityStatus === 'eligible'
+                  ? 'Cleared (Screen Before Donation)'
+                  : roleData?.eligibilityStatus === 'temporary_deferral'
+                    ? 'Temporarily Deferred'
+                    : roleData?.eligibilityStatus === 'permanent_deferral'
+                      ? 'Deferred'
+                      : 'Pending Hospital Screening'}
+              </p>
+              <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
+                Blood group: <strong className="text-slate-900 dark:text-white">{roleData?.bloodGroup && roleData.bloodGroup !== 'unknown' ? roleData.bloodGroup : 'Not confirmed'}</strong>{' '}
+                <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                  ({roleData?.bloodGroupStatus === 'verified' ? 'Hospital confirmed' : 'Self-reported'})
+                </span>
+              </p>
+              <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                Health parameters like haemoglobin change over time. Final eligibility is always confirmed by hospital medical screening before every donation.
+              </p>
             </div>
             <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
               <Link
@@ -654,7 +675,7 @@ export const DonorDashboardPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-500 transition"
               >
                 <UserCheck className="h-3.5 w-3.5" />
-                <span>Update Screening Certificate →</span>
+                <span>Update Profile & Optional Certificate →</span>
               </Link>
             </div>
           </div>

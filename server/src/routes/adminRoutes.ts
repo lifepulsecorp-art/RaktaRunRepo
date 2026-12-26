@@ -227,7 +227,7 @@ router.put('/config', async (req, res) => {
 router.get('/users', async (_req, res) => {
   const users = (await readJson<User>('users')).map(({ ...u }) => ({
     uid: u.uid,
-    name: u.name,
+    name: u.role === 'admin' ? 'Admin' : u.name,
     email: u.email,
     role: u.role,
     phone: u.phone,

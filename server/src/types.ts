@@ -136,30 +136,57 @@ export interface Coordinates {
   longitude: number;
 }
 
+export interface MedicalScreeningRecord {
+  status: 'not_screened' | 'cleared' | 'temporarily_deferred' | 'permanently_deferred';
+  hemoglobinLevel?: number | null;
+  weight?: number | null;
+  bloodGroupConfirmed?: BloodGroup;
+  notes?: string;
+  screenedAt?: string;
+  screenedBy?: string;
+  hospitalId?: string;
+  hospitalName?: string;
+  deferralUntil?: string | null;
+}
+
 export interface Donor {
   id: string;
   uid: string;
   fullName: string;
   phone: string;
   email?: string;
+  dateOfBirth?: string;
+  state?: string;
+  district?: string;
+  city?: string;
+  pincode?: string;
   aadhaarVerified: boolean;
-  bloodGroup: BloodGroup;
+  bloodGroup: BloodGroup | 'unknown';
+  bloodGroupStatus?: 'self_reported' | 'verified' | 'unknown';
+  hasDonatedBefore?: 'yes' | 'no' | 'not_sure';
+  preferredLanguage?: string;
+  preferredContactMethod?: 'whatsapp' | 'phone' | 'sms';
+  preferredContactTime?: 'anytime' | 'morning' | 'afternoon' | 'evening';
+  receiveCampAnnouncements?: boolean;
+  doNotSendRequests?: boolean;
+  consentAcceptedAt?: string;
   gender?: 'male' | 'female';
-  rhType: 'positive' | 'negative';
+  rhType: 'positive' | 'negative' | 'unknown';
   bloodComponentEligibility: BloodComponent[];
   lastDonationDate: string | null;
   donationIntervalDays?: 90 | 120;
   donationHistory?: { id: string; donatedAt: string; source: 'external' | 'raktarun'; component: BloodComponent }[];
   profilePhotoPath?: string;
-  hemoglobinLevel: number;
-  weight: number;
+  hemoglobinLevel?: number | null;
+  weight?: number | null;
   eligibilityStatus: 'pending' | 'eligible' | 'temporary_deferral' | 'permanent_deferral';
+  medicalScreening?: MedicalScreeningRecord;
   deferralUntil?: string | null;
   deferralReason?: string | null;
   verification: DonorVerification;
   homeLocality: string;
   homeGeohash?: string;
-  coordinates: Coordinates;
+  coordinates?: Coordinates | null;
   locationSharingEnabled: boolean;
   preciseLocation?: Coordinates | null;
   preferredRadius: number; // in km

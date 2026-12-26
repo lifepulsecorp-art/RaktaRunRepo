@@ -37,18 +37,18 @@ export const DonorRegisterPage: React.FC = () => {
   // Form states
   const [fullName, setFullName] = useState(roleData?.fullName || profile?.name || '');
   const [phone, setPhone] = useState(roleData?.phone || '+91');
-  const [bloodGroup, setBloodGroup] = useState<'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'>(roleData?.bloodGroup || 'O+');
+  const [bloodGroup, setBloodGroup] = useState<string>(roleData?.bloodGroup || 'unknown');
   const [gender, setGender] = useState<'male' | 'female' | ''>(roleData?.gender || '');
   const [components, setComponents] = useState<string[]>(roleData?.bloodComponentEligibility || ['whole_blood', 'RBC']);
-  const [hemoglobinLevel, setHemoglobinLevel] = useState<number>(roleData?.hemoglobinLevel || 14.0);
-  const [weight, setWeight] = useState<number>(roleData?.weight || 68);
-  const [homeLocality, setHomeLocality] = useState(roleData?.homeLocality || 'Manipal, Udupi');
+  const [hemoglobinLevel, setHemoglobinLevel] = useState<string>(roleData?.hemoglobinLevel != null ? String(roleData.hemoglobinLevel) : '');
+  const [weight, setWeight] = useState<string>(roleData?.weight != null ? String(roleData.weight) : '');
+  const [homeLocality, setHomeLocality] = useState(roleData?.homeLocality || '');
   const [preferredRadius, setPreferredRadius] = useState<number>(roleData?.preferredRadius || 15);
 
-  // Certificate fields
-  const [hospitalName, setHospitalName] = useState(roleData?.verification?.hospitalName || 'Kasturba Hospital, Manipal');
-  const [certificateId, setCertificateId] = useState(roleData?.verification?.certificateId || `LP-CERT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
-  const [verifiedBy, setVerifiedBy] = useState(roleData?.verification?.verifiedBy || 'Dr. Screening Officer');
+  // Certificate fields (optional)
+  const [hospitalName, setHospitalName] = useState(roleData?.verification?.hospitalName || '');
+  const [certificateId, setCertificateId] = useState(roleData?.verification?.certificateId || '');
+  const [verifiedBy, setVerifiedBy] = useState(roleData?.verification?.verifiedBy || '');
   const [certificateFileName, setCertificateFileName] = useState<string>(roleData?.verification?.certificateFileName || '');
   const [certificateFileBase64, setCertificateFileBase64] = useState<string>('');
 
@@ -59,8 +59,8 @@ export const DonorRegisterPage: React.FC = () => {
       if (roleData.bloodGroup) setBloodGroup(roleData.bloodGroup);
       if (roleData.gender) setGender(roleData.gender);
       if (roleData.bloodComponentEligibility?.length) setComponents(roleData.bloodComponentEligibility);
-      if (roleData.hemoglobinLevel) setHemoglobinLevel(roleData.hemoglobinLevel);
-      if (roleData.weight) setWeight(roleData.weight);
+      if (roleData.hemoglobinLevel != null) setHemoglobinLevel(String(roleData.hemoglobinLevel));
+      if (roleData.weight != null) setWeight(String(roleData.weight));
       if (roleData.homeLocality) setHomeLocality(roleData.homeLocality);
       if (roleData.preferredRadius) setPreferredRadius(roleData.preferredRadius);
       if (roleData.verification?.hospitalName) setHospitalName(roleData.verification.hospitalName);
@@ -108,14 +108,6 @@ export const DonorRegisterPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!certificateFileBase64 && !roleData?.verification?.certificateFileName) {
-      setErrorMessage('Please upload your hospital screening certificate as a JPG, PNG, or WEBP image.');
-      return;
-    }
-    if (!gender) {
-      setErrorMessage('Choose Male or Female to calculate your whole blood refresh interval.');
-      return;
-    }
     if (certificateFileBase64 && !/\.(jpe?g|png|webp)$/i.test(certificateFileName)) {
       setErrorMessage('Upload a certificate image in JPG, PNG, or WEBP format. PDF files are not accepted.');
       return;
@@ -123,23 +115,23 @@ export const DonorRegisterPage: React.FC = () => {
     setLoading(true);
     setErrorMessage(null);
 
-    const rhType = bloodGroup.includes('-') ? 'negative' : 'positive';
+    const rhType = bloodGroup === 'unknown' ? 'unknown' : bloodGroup.includes('-') ? 'negative' : 'positive';
 
     try {
       const payload = {
         fullName,
         phone,
         bloodGroup,
-        gender,
+        ...(gender ? { gender } : {}),
         rhType,
         bloodComponentEligibility: components,
-        hemoglobinLevel: Number(hemoglobinLevel),
-        weight: Number(weight),
+        ...(hemoglobinLevel !== '' ? { hemoglobinLevel: Number(hemoglobinLevel) } : {}),
+        ...(weight !== '' ? { weight: Number(weight) } : {}),
         homeLocality,
         preferredRadius: Number(preferredRadius),
-        hospitalName,
-        certificateId,
-        verifiedBy,
+        ...(hospitalName ? { hospitalName } : {}),
+        ...(certificateId ? { certificateId } : {}),
+        ...(verifiedBy ? { verifiedBy } : {}),
         ...(certificateFileBase64 ? { certificateFileName, certificateFileBase64 } : {}),
       };
       await api.post('/donors', payload);
@@ -172,11 +164,10 @@ export const DonorRegisterPage: React.FC = () => {
             <ShieldCheck className="h-6 w-6 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Hospital Screened Blood Network
+                Dynamic Health Info & Hospital Screening
               </h2>
               <p className="text-xs text-slate-600 dark:text-rose-200/80 mt-1 leading-relaxed">
-                RaktaRun is an emergency dispatch network reserved for hospital-verified donors. Please upload the digital screening certificate
-                issued during your clinical evaluation in Udupi or Dakshina Kannada.
+                Certificate uploads and vitals here are optional. Because health parameters such as haemoglobin change over time, hospitals and blood banks perform medical screening before every donation to confirm your eligibility.
               </p>
             </div>
           </div>
@@ -274,9 +265,10 @@ export const DonorRegisterPage: React.FC = () => {
                   </label>
                   <select
                     value={bloodGroup}
-                    onChange={(e) => setBloodGroup(e.target.value as any)}
+                    onChange={(e) => setBloodGroup(e.target.value)}
                     className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 py-2.5 px-4 text-sm font-bold text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:outline-none transition"
                   >
+                    <option value="unknown">I don't know / Unconfirmed</option>
                     <option value="O+">O Positive (O+)</option>
                     <option value="O-">O Negative (O-) [Universal]</option>
                     <option value="A+">A Positive (A+)</option>
@@ -290,9 +282,9 @@ export const DonorRegisterPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Male or Female *
+                    Male or Female (optional)
                   </label>
-                  <select required value={gender} onChange={(e) => setGender(e.target.value as 'male' | 'female' | '')} className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-rose-500 focus:outline-none transition">
+                  <select value={gender} onChange={(e) => setGender(e.target.value as 'male' | 'female' | '')} className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-rose-500 focus:outline-none transition">
                     <option value="">Select</option>
                     <option value="male">Male · 90 days</option>
                     <option value="female">Female · 120 days</option>
@@ -302,28 +294,28 @@ export const DonorRegisterPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Hemoglobin Level (g/dL) *
+                    Hemoglobin Level (optional)
                   </label>
                   <input
                     type="number"
                     step="0.1"
-                    required
                     value={hemoglobinLevel}
-                    onChange={(e) => setHemoglobinLevel(parseFloat(e.target.value))}
+                    onChange={(e) => setHemoglobinLevel(e.target.value)}
+                    placeholder="Measured at hospital"
                     className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-rose-500 focus:outline-none transition font-mono"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Weight (kg) *
+                    Weight in kg (optional)
                   </label>
                   <input
                     type="number"
-                    required
                     value={weight}
-                    onChange={(e) => setWeight(parseFloat(e.target.value))}
+                    onChange={(e) => setWeight(e.target.value)}
                     min={45}
+                    placeholder="e.g. 65"
                     className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-rose-500 focus:outline-none transition font-mono"
                   />
                 </div>
@@ -373,11 +365,10 @@ export const DonorRegisterPage: React.FC = () => {
               <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Screening Hospital *
+                    Screening Hospital (optional)
                   </label>
                   <input
                     type="text"
-                    required
                     value={hospitalName}
                     onChange={(e) => setHospitalName(e.target.value)}
                     placeholder="Kasturba Hospital, Manipal"
@@ -387,24 +378,23 @@ export const DonorRegisterPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Certificate Serial ID *
+                    Certificate Serial ID (optional)
                   </label>
                   <input
                     type="text"
-                    required
                     value={certificateId}
                     onChange={(e) => setCertificateId(e.target.value)}
+                    placeholder="If issued"
                     className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-rose-500 focus:outline-none transition font-mono"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Verified By Doctor *
+                    Verified By Doctor (optional)
                   </label>
                   <input
                     type="text"
-                    required
                     value={verifiedBy}
                     onChange={(e) => setVerifiedBy(e.target.value)}
                     placeholder="Dr. Screening Officer"

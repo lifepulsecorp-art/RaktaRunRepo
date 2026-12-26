@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Lock, Mail, ShieldAlert, ArrowRight, Activity, ArrowLeft } from 'lucide-react';
+import { Lock, Phone, ShieldAlert, ArrowRight, Activity, ArrowLeft } from 'lucide-react';
 import { RaktaRunLogo } from '../components/RaktaRunLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Button } from '../components/ui/Button';
 import { PasswordInput } from '../components/ui/PasswordInput';
 
 export const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -30,7 +30,7 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
 
     try {
-      const userProfile = await login(email, password);
+      const userProfile = await login(identifier, password);
       const targetRole = userProfile?.role;
 
       if (targetRole === 'admin') {
@@ -126,7 +126,7 @@ export const LoginPage: React.FC = () => {
                 Sign In to RaktaRun
               </h3>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-                Enter your credentials to open your command dashboard.
+                Donors can sign in with their mobile number and password. Hospitals and admins can use email.
               </p>
             </div>
 
@@ -140,18 +140,19 @@ export const LoginPage: React.FC = () => {
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Email Address
+                  Mobile Number (or Email)
                 </label>
                 <div className="relative mt-2">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
-                    <Mail className="h-4 w-4" />
+                    <Phone className="h-4 w-4" />
                   </div>
                   <input
-                    type="email"
+                    type="text"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@raktarun.in"
+                    autoComplete="username"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="Enter mobile number or email"
                     className="w-full py-3 pl-11 pr-4 text-sm"
                   />
                 </div>

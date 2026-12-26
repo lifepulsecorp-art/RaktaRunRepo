@@ -28,7 +28,7 @@ export async function authenticate(req: AuthenticatedRequest, res: Response, nex
     if (await isEmailBlocked(payload.email)) {
       return res.status(403).json({ error: 'This email address is not permitted to access RaktaRun.' });
     }
-    let user = await find<User>('users', (u) => u.uid === payload.uid || Boolean(payload.email && u.email.toLowerCase() === payload.email.toLowerCase()));
+    let user = await find<User>('users', (u) => u.uid === payload.uid || Boolean(payload.email && u.email && u.email.toLowerCase() === payload.email.toLowerCase()));
     if (user) {
       req.user = user;
       return next();
