@@ -7,6 +7,7 @@ import { getSystemConfig, updateSystemConfig } from '../services/configService.j
 import firebaseAdmin from '../utils/firebaseAdmin.js';
 import { reviewCertificateWithAi } from '../services/certificateAiReview.js';
 import { downloadCertificate } from '../utils/supabase.js';
+import { donorsToCsv } from '../utils/donorExport.js';
 
 const router = Router();
 router.use(authenticate, authorizeRoles('admin'));
@@ -236,6 +237,27 @@ router.get('/users', async (_req, res) => {
     createdAt: u.createdAt,
   }));
   res.json({ users });
+});
+
+// GET /api/admin/donors/export - Team RaktaRun copy of all donor profiles as CSV
+router.get('/donors/export', async (req: AuthenticatedRequest, res) => {
+  const donors = (await readJson<Donor>('donors'))
+    .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
+  const csvContent = donorsToCsv(donors);
+  await insert<AuditLog>('auditLogs', {
+    id: `audit_${uuidv4().slice(0, 10)}`,
+    actorUid: req.user!.uid,
+    actorRole: req.user!.role,
+    action: 'donor_profiles.exported_by_admin',
+    entityType: 'donor',
+    entityId: 'all',
+    details: { count: donors.length },
+    createdAt: new Date().toISOString(),
+  });
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="raktarun-donor-profiles-${dateStamp}.csv"`);
+  res.send(csvContent);
 });
 
 // GET /api/admin/reports/export - Export audit logs as CSV

@@ -9,6 +9,7 @@ import { distanceKm } from '../services/matching.js';
 import { reviewCertificateWithAi } from '../services/certificateAiReview.js';
 import { createCertificateSignedUrl, uploadCertificate } from '../utils/supabase.js';
 import { sendSmsAlert, sendEmailAlert, sendRegistrationNotification, sendPendingReviewNotification } from '../services/notificationService.js';
+import { donorsToCsv } from '../utils/donorExport.js';
 
 const router = Router();
 const VALID_BLOOD_GROUPS: BloodGroup[] = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -306,6 +307,10 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
     lastDonationDate,
     preferredLanguage,
     preferredContactMethod,
+    availabilityStatus,
+    doNotSendRequests,
+    preferredContactTime,
+    receiveCampAnnouncements,
     consentAccepted,
     coordinates,
     certificateFileName,
@@ -359,6 +364,17 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
     preferredContactMethod === 'whatsapp' || preferredContactMethod === 'phone' || preferredContactMethod === 'sms'
       ? preferredContactMethod
       : undefined;
+  const cleanContactTime: 'anytime' | 'morning' | 'afternoon' | 'evening' =
+    preferredContactTime === 'morning' || preferredContactTime === 'afternoon' || preferredContactTime === 'evening'
+      ? preferredContactTime
+      : 'anytime';
+  const cleanDoNotSend = Boolean(doNotSendRequests);
+  const cleanAvailability: 'available' | 'unavailable' | 'emergency_only' = cleanDoNotSend
+    ? 'unavailable'
+    : availabilityStatus === 'unavailable' || availabilityStatus === 'emergency_only'
+      ? availabilityStatus
+      : 'available';
+  const cleanCampAnnouncements = receiveCampAnnouncements !== false;
   const cleanLanguage = typeof preferredLanguage === 'string' && preferredLanguage.trim()
     ? preferredLanguage.trim().slice(0, 40)
     : undefined;
@@ -411,6 +427,10 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
       ...(cleanHasDonated ? { hasDonatedBefore: cleanHasDonated } : {}),
       ...(cleanLanguage ? { preferredLanguage: cleanLanguage } : {}),
       ...(cleanContactMethod ? { preferredContactMethod: cleanContactMethod } : {}),
+      preferredContactTime: cleanContactTime,
+      availabilityStatus: cleanAvailability,
+      doNotSendRequests: cleanDoNotSend,
+      receiveCampAnnouncements: cleanCampAnnouncements,
       ...(consentAccepted ? { consentAcceptedAt: new Date().toISOString() } : {}),
       rhType: isUnknownBlood ? 'unknown' : (cleanBloodGroup.includes('-') ? 'negative' : 'positive'),
       homeLocality: formattedLocality || existingDonor.homeLocality,
@@ -497,9 +517,10 @@ router.post('/register', authenticate, async (req: AuthenticatedRequest, res) =>
     coordinates: normalizedCoords,
     locationSharingEnabled: false,
     preferredRadius: 15,
-    availabilityStatus: 'available',
-    receiveCampAnnouncements: true,
-    doNotSendRequests: false,
+    availabilityStatus: cleanAvailability,
+    preferredContactTime: cleanContactTime,
+    receiveCampAnnouncements: cleanCampAnnouncements,
+    doNotSendRequests: cleanDoNotSend,
     heroStats: {
       totalEmergencyResponses: 0,
       totalDonations: 0,
@@ -875,6 +896,17 @@ router.put('/me/public-hero-consent', authenticate, async (req: AuthenticatedReq
   if (typeof req.body.enabled !== 'boolean') return res.status(400).json({ error: 'enabled must be a boolean' });
   const updated = (await update<Donor>('donors', donor.id, { publicHeroConsent: req.body.enabled }));
   res.json({ publicHeroConsent: updated?.publicHeroConsent || false });
+});
+
+// GET /api/donors/me/export - Download the donor's own entered profile details as CSV
+router.get('/me/export', authenticate, async (req: AuthenticatedRequest, res) => {
+  const donor = (await find<Donor>('donors', (d) => d.uid === req.user!.uid || d.id === req.user!.donorId));
+  if (!donor) return res.status(404).json({ error: 'Donor profile not found for current user' });
+  const csvContent = donorsToCsv([donor]);
+  const safeName = (donor.fullName || 'donor').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'donor';
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="raktarun-donor-${safeName}.csv"`);
+  res.send(csvContent);
 });
 
 // GET /api/donors/me/history - Detailed donation & emergency response log

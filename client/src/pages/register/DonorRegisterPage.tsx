@@ -33,6 +33,7 @@ import {
   FileText,
   Lock,
   Mail,
+  Download,
 } from 'lucide-react';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -81,28 +82,6 @@ const DEFAULT_HOSPITALS = [
 
 const inputClass = 'w-full rounded-xl border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 transition shadow-sm';
 
-const readFileAsBase64 = (file: File): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      const base64Data = result.includes(',') ? result.split(',')[1] : result;
-      resolve(base64Data);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-};
-
-const isCertificateImage = (file: File) => {
-  const extension = file.name.toLowerCase().split('.').pop();
-  const expectedMime = extension === 'jpg' || extension === 'jpeg' ? 'image/jpeg'
-    : extension === 'png' ? 'image/png'
-      : extension === 'webp' ? 'image/webp'
-        : null;
-  return Boolean(expectedMime && (!file.type || file.type === expectedMime));
-};
-
 export default function DonorRegisterPage() {
   const { role, refreshProfile } = useAuth();
   const navigate = useNavigate();
@@ -137,7 +116,9 @@ export default function DonorRegisterPage() {
     lastDonationDate: '',
     preferredLanguage: 'English',
     preferredContactMethod: 'whatsapp' as 'whatsapp' | 'phone' | 'sms',
-    certificate: null as File | null,
+    availabilityChoice: 'available' as 'available' | 'temp_unavailable' | 'do_not_send',
+    preferredContactTime: 'anytime' as 'anytime' | 'morning' | 'afternoon' | 'evening',
+    receiveCampAnnouncements: true,
     consentAccepted: false,
   });
 
@@ -199,22 +180,23 @@ export default function DonorRegisterPage() {
     );
   };
 
-  const handleCertificateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] || null;
-    if (file && !isCertificateImage(file)) {
-      event.target.value = '';
-      update('certificate', null);
-      setError('Upload a certificate image in JPG, PNG, or WEBP format. PDF files are not accepted.');
-      return;
+  const [downloadingCopy, setDownloadingCopy] = useState(false);
+
+  const downloadEnteredDetails = async () => {
+    setDownloadingCopy(true);
+    try {
+      const { data } = await api.get('/donors/me/export', { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `raktarun-donor-details-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch {
+      setError('Could not download your details copy right now.');
+    } finally {
+      setDownloadingCopy(false);
     }
-    if (file && file.size > 3 * 1024 * 1024) {
-      event.target.value = '';
-      update('certificate', null);
-      setError('Certificate images must be 3 MB or smaller.');
-      return;
-    }
-    setError('');
-    update('certificate', file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -287,8 +269,6 @@ export default function DonorRegisterPage() {
         localStorage.setItem('lifepulse_token', token);
       }
 
-      const certificateFileBase64 = form.certificate ? await readFileAsBase64(form.certificate) : undefined;
-
       await api.post('/donors/register', {
         fullName: cleanFullName,
         phone: formattedPhone,
@@ -304,21 +284,23 @@ export default function DonorRegisterPage() {
         lastDonationDate: form.lastDonationDate || null,
         preferredLanguage: form.preferredLanguage || undefined,
         preferredContactMethod: form.preferredContactMethod,
+        availabilityStatus: form.availabilityChoice === 'available' ? 'available' : 'unavailable',
+        doNotSendRequests: form.availabilityChoice === 'do_not_send',
+        preferredContactTime: form.preferredContactTime,
+        receiveCampAnnouncements: form.receiveCampAnnouncements,
         consentAccepted: form.consentAccepted,
         coordinates: form.latitude != null && form.longitude != null
           ? { latitude: form.latitude, longitude: form.longitude }
           : null,
-        ...(certificateFileBase64 ? {
-          certificateFileName: form.certificate?.name || 'certificate.jpg',
-          certificateFileBase64,
-        } : {}),
       });
 
       await refreshProfile();
-      setProfilePrefs((prev) => ({
-        ...prev,
+      setProfilePrefs({
+        availabilityChoice: form.availabilityChoice,
         lastDonationDate: form.lastDonationDate || '',
-      }));
+        preferredContactTime: form.preferredContactTime,
+        receiveCampAnnouncements: form.receiveCampAnnouncements,
+      });
       setStep(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
@@ -531,6 +513,14 @@ export default function DonorRegisterPage() {
               >
                 <Save className="h-4 w-4" /> Save Donor Profile
               </Button>
+              <button
+                type="button"
+                disabled={downloadingCopy}
+                onClick={downloadEnteredDetails}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 py-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 disabled:opacity-60 transition"
+              >
+                <Download className="h-4 w-4" /> {downloadingCopy ? 'Preparing download…' : 'Download My Entered Details'}
+              </button>
               <button
                 type="button"
                 onClick={() => navigate('/donor', { replace: true })}
@@ -941,30 +931,99 @@ export default function DonorRegisterPage() {
               </div>
             </section>
 
-            {/* Optional certificate upload */}
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-2.5">
+            {/* Donor Information & Availability (replaces Hospital Medical Certificate Upload) */}
+            <section className="rounded-2xl border border-rose-500/20 bg-slate-50 dark:bg-slate-950/60 p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-rose-500" />
-                  Medical certificate upload <span className="font-normal text-slate-500">(optional)</span>
-                </label>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Users className="h-4 w-4 text-rose-500" />
+                  Donor Information & Availability
+                </h2>
                 <button
                   type="button"
                   onClick={() => setShowHospitalModal(true)}
                   className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
                 >
-                  <FileQuestion className="h-3.5 w-3.5" /> Partner hospitals
+                  <FileQuestion className="h-3.5 w-3.5" /> Partner blood banks
                 </button>
               </div>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                onChange={handleCertificateChange}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-xs text-slate-900 dark:text-white file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:bg-rose-600 file:text-white file:text-xs file:font-semibold hover:file:bg-rose-500 cursor-pointer shadow-sm"
-              />
-              <p className="text-[11px] leading-4 text-slate-500 dark:text-slate-400">
-                Optional — you do not need a certificate to register. Qualified hospital or blood bank personnel will conduct medical screening before every donation. Max 3 MB (JPG, PNG, WEBP).
-              </p>
+
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                  Availability for donation requests
+                </span>
+                {([
+                  { id: 'available', label: 'Available for blood donation requests' },
+                  { id: 'temp_unavailable', label: 'Temporarily unavailable' },
+                  { id: 'do_not_send', label: 'Do not send requests' },
+                ] as const).map((opt) => (
+                  <label
+                    key={opt.id}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer transition ${
+                      form.availabilityChoice === opt.id
+                        ? 'border-rose-500 bg-rose-500/10 text-slate-900 dark:text-white font-medium'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="regAvailability"
+                      checked={form.availabilityChoice === opt.id}
+                      onChange={() => update('availabilityChoice', opt.id)}
+                      className="accent-rose-600 h-4 w-4"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                ))}
+              </div>
+
+              <div>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2">
+                  Preferred time for contacting you
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {([
+                    { id: 'anytime', label: 'Anytime' },
+                    { id: 'morning', label: 'Morning' },
+                    { id: 'afternoon', label: 'Afternoon' },
+                    { id: 'evening', label: 'Evening' },
+                  ] as const).map((opt) => (
+                    <label
+                      key={opt.id}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer transition ${
+                        form.preferredContactTime === opt.id
+                          ? 'border-rose-500 bg-rose-500/12 text-rose-700 dark:text-rose-200'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="regContactTime"
+                        checked={form.preferredContactTime === opt.id}
+                        onChange={() => update('preferredContactTime', opt.id)}
+                        className="accent-rose-600"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.receiveCampAnnouncements}
+                  onChange={(e) => update('receiveCampAnnouncements', e.target.checked)}
+                  className="h-4 w-4 rounded accent-rose-600"
+                />
+                <span>Receive nearby blood donation camp announcements</span>
+              </label>
+
+              <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-[11px] leading-4 text-slate-700 dark:text-slate-300">
+                <Info className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                <p>
+                  No medical certificate upload is required. Your donor profile is saved securely by <strong>Team RaktaRun</strong> and a copy is shared with partner blood banks. You can download your entered details after registering — all medical testing and screening are handled by hospitals.
+                </p>
+              </div>
             </section>
 
             {/* Consent and declaration */}

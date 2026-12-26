@@ -7,6 +7,7 @@ import { findCandidates } from '../services/matching.js';
 import { completeDonation } from '../services/journey.js';
 import { getSystemConfig } from '../services/configService.js';
 import { dispatchAlertNotifications, sendRegistrationNotification, sendPendingReviewNotification } from '../services/notificationService.js';
+import { donorsToCsv } from '../utils/donorExport.js';
 
 const router = Router();
 
@@ -334,6 +335,26 @@ router.put('/:id/donors/:donorId/screening', authenticate, authorizeRoles('hospi
     message: 'Donor medical screening updated.',
     donor: updated,
   });
+});
+
+// GET /api/hospitals/:id/donors/export - Download blood bank copy of donor profiles (CSV)
+router.get('/:id/donors/export', authenticate, authorizeRoles('hospital', 'admin'), async (req: AuthenticatedRequest, res) => {
+  const hospital = (await find<Hospital>('hospitals', (h) => h.id === req.params.id));
+  if (!hospital) return res.status(404).json({ error: 'Hospital not found' });
+  if (req.user!.role !== 'admin' && hospital.uid !== req.user!.uid && req.user!.hospitalId !== hospital.id) {
+    return res.status(403).json({ error: 'Forbidden: cannot export donor profiles for this facility' });
+  }
+  if (req.user!.role === 'hospital' && hospital.verificationStatus !== 'verified') {
+    return res.status(403).json({ error: 'Your facility must be verified before downloading the blood bank copy of donor profiles.' });
+  }
+  const donors = (await readJson<Donor>('donors'))
+    .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
+  const csvContent = donorsToCsv(donors);
+  await audit(req, 'donor_profiles.exported_by_blood_bank', 'hospital', hospital.id, { count: donors.length });
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="raktarun-blood-bank-donors-${dateStamp}.csv"`);
+  res.send(csvContent);
 });
 
 // GET /api/hospitals/:id/requests - List requests for this hospital

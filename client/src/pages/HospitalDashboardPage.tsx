@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Send, History, X, Building2, Calendar, Users, Stethoscope, ShieldCheck, Clock, AlertCircle } from 'lucide-react';
+import { Send, History, X, Building2, Calendar, Users, Stethoscope, ShieldCheck, Clock, AlertCircle, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import { AppLayout } from '../components/AppLayout';
@@ -32,6 +32,25 @@ export const HospitalDashboardPage: React.FC = () => {
   });
   const [savingScreening, setSavingScreening] = useState(false);
   const [screeningNotice, setScreeningNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [exportingDonors, setExportingDonors] = useState(false);
+
+  const exportBloodBankDonors = async () => {
+    if (!hospitalId) return;
+    setExportingDonors(true);
+    try {
+      const { data } = await api.get(`/hospitals/${hospitalId}/donors/export`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `raktarun-blood-bank-donors-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (err: any) {
+      window.alert(err.response?.data?.error || 'Could not download blood bank copy of donor profiles.');
+    } finally {
+      setExportingDonors(false);
+    }
+  };
 
   const fetchHistory = async () => {
     if (!hospitalId) return;
@@ -194,7 +213,17 @@ export const HospitalDashboardPage: React.FC = () => {
                 Health parameters like haemoglobin change over time. Always verify eligibility via pre-donation medical screening before marking a donor as cleared.
               </p>
             </div>
-            <span className="text-xs text-slate-500 font-mono">{donors.length} registered donor(s)</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={exportingDonors || !hospitalId}
+                onClick={exportBloodBankDonors}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60 transition"
+              >
+                <Download className="h-3.5 w-3.5" /> {exportingDonors ? 'Preparing…' : 'Download Blood Bank Copy (CSV)'}
+              </button>
+              <span className="text-xs text-slate-500 font-mono">{donors.length} registered donor(s)</span>
+            </div>
           </div>
 
           {donors.length === 0 ? (

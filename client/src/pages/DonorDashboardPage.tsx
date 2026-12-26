@@ -25,6 +25,7 @@ import {
   Copy,
   Check,
   Building2,
+  Download,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
@@ -67,6 +68,23 @@ export const DonorDashboardPage: React.FC = () => {
   const [donationGender, setDonationGender] = useState<'male' | 'female' | ''>(roleData?.gender || '');
   const [donationBusy, setDonationBusy] = useState(false);
   const [donationNotice, setDonationNotice] = useState('');
+  const [downloadingProfile, setDownloadingProfile] = useState(false);
+  const downloadMyDetails = async () => {
+    setDownloadingProfile(true);
+    try {
+      const { data } = await api.get('/donors/me/export', { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `raktarun-donor-details-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch {
+      window.alert('Could not download your donor details right now.');
+    } finally {
+      setDownloadingProfile(false);
+    }
+  };
   const donationIntervalDays = donationGender === 'female' ? 120 : donationGender === 'male' ? 90 : roleData?.donationIntervalDays || 90;
 
   // Location picker modal state
@@ -669,14 +687,22 @@ export const DonorDashboardPage: React.FC = () => {
                 Health parameters like haemoglobin change over time. Final eligibility is always confirmed by hospital medical screening before every donation.
               </p>
             </div>
-            <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+            <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
               <Link
                 to="/donor/register"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-500 transition"
               >
                 <UserCheck className="h-3.5 w-3.5" />
-                <span>Update Profile & Optional Certificate →</span>
+                <span>Update Info & Availability →</span>
               </Link>
+              <button
+                type="button"
+                disabled={downloadingProfile}
+                onClick={downloadMyDetails}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60 transition"
+              >
+                <Download className="h-3 w-3" /> {downloadingProfile ? 'Preparing…' : 'Download Details'}
+              </button>
             </div>
           </div>
 

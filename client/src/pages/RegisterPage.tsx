@@ -79,7 +79,7 @@ export default function RegisterPage() {
                     </li>
                     <li className="flex items-center gap-2.5">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span>Certificate upload & GPS location are optional</span>
+                      <span>No certificate upload — download your entered details anytime</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
